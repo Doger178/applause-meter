@@ -9,12 +9,15 @@ function createFakeAudioMeter(sensitivity = 1) {
   const startTime = Date.now();
   const duration = 15000;
   return {
-    getLevel() {
+    getRawValue() {
       const t = Date.now() - startTime;
       const progress = Math.min(1, t / duration);
       const envelope = Math.sin(Math.PI * progress);
       const noise = (Math.random() - 0.5) * 50;
-      const raw = Math.max(0, Math.min(100, Math.round(envelope * 90 + noise)));
+      return Math.max(0, Math.min(100, Math.round(envelope * 90 + noise)));
+    },
+    getLevel() {
+      const raw = this.getRawValue();
       return Math.max(0, Math.min(100, Math.round(raw * sensitivity)));
     },
     stop() {},
@@ -25,6 +28,11 @@ function createFakeAudioMeter(sensitivity = 1) {
 // Веса гибридной метрики: 0.5*пик + 0.5*среднее
 const PEAK_WEIGHT = 0.5;
 const AVG_WEIGHT = 0.5;
+
+// Калибровка
+const CALIB_DURATION = 7;      // сек
+const CALIB_TARGET = 85;       // дБ на максимуме зала
+const CALIB_MIN_RAW = 10;      // ниже — считаем, что зал не шумел
 
 const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
@@ -40,6 +48,11 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const [newName, setNewName] = useState('');
   const [roomReady, setRoomReady] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  // локальные состояния калибровки
+  const [calibCount, setCalibCount] = useState(0);
+  const [calibTimeLeft, setCalibTimeLeft] = useState(0);
+  const [calibLive, setCalibLive] = useState(0);
 
   const meterRef = useRef(null);
   const intervalRef = useRef(null);
@@ -75,6 +88,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
         durationSec: 10,
         liveLevel: 0,
         sensitivity: 1,
+        calibDurationSec: CALIB_DURATION,
       });
     }
     setRoomReady(true);
@@ -97,17 +111,23 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   const sensitivity = state.sensitivity ?? 1;
+  const phase = state.phase || 'idle';
+
+  const isCalibCountdown = phase === 'calib_countdown';
+  const isCalibMeasuring = phase === 'calib_measuring';
+  const isCalibResult = phase === 'calib_result';
+  const isCalibrating = isCalibCountdown || isCalibMeasuring;
+  const busy = isMeasuring || isCountingDown || isCalibrating;
 
   async function startMeasurement() {
     if (!state.participants?.length) {
       alert('Сначала добавьте хотя бы одного участника');
       return;
     }
-    if (isMeasuring || isCountingDown || startingRef.current) return;
+    if (busy || startingRef.current) return;
 
     startingRef.current = true;
 
-    // 1) Запрашиваем микрофон сразу по нажатию кнопки
     let meter;
     try {
       meter = USE_FAKE_MIC
@@ -130,10 +150,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
     setPeakLevel(0);
     setLiveLevel(0);
 
-    // 2) Запускаем обратный отсчёт 3-2-1
     setIsCountingDown(true);
     setCountdown(3);
-    await updateState({ phase: 'countdown', liveLevel: 0 });
+    await updateState({ phase: 'countdown', liveLevel: 0, startedAt: null });
 
     let c = 3;
     countdownRef.current = setInterval(async () => {
@@ -236,8 +255,144 @@ export default function ControlPanel({ showProjectorButton = false }) {
       phase: 'result',
       participants: updated,
       liveLevel: 0,
+      startedAt: null,
       lastResult: { participantId: state.activeParticipantId, score: finalScore },
     });
+  }
+
+  /* ============ КАЛИБРОВКА ============ */
+
+  async function calibrateMic() {
+    if (busy || startingRef.current) return;
+    startingRef.current = true;
+
+    let meter;
+    try {
+      meter = USE_FAKE_MIC
+        ? createFakeAudioMeter(1)
+        : await createAudioMeter(1);
+    } catch (err) {
+      startingRef.current = false;
+      alert('Не удалось получить доступ к микрофону.\n' + (err?.message || ''));
+      console.error(err);
+      return;
+    }
+    startingRef.current = false;
+
+    meterRef.current = meter;
+
+    setCalibLive(0);
+    setCalibCount(3);
+    setCalibTimeLeft(CALIB_DURATION);
+
+    await updateState({
+      phase: 'calib_countdown',
+      liveLevel: 0,
+      startedAt: null,
+      calibDurationSec: CALIB_DURATION,
+      lastCalib: null,
+    });
+
+    let c = 3;
+    countdownRef.current = setInterval(async () => {
+      c -= 1;
+      if (c > 0) {
+        setCalibCount(c);
+      } else {
+        clearInterval(countdownRef.current);
+        countdownRef.current = null;
+        setCalibCount(0);
+        await startCalibMeasuring();
+      }
+    }, 1000);
+  }
+
+  async function startCalibMeasuring() {
+    if (!meterRef.current) return;
+
+    const startedAt = Date.now();
+    let rawPeak = 0;
+
+    await updateState({
+      phase: 'calib_measuring',
+      liveLevel: 0,
+      startedAt,
+    });
+
+    intervalRef.current = setInterval(async () => {
+      if (!meterRef.current) return;
+      const raw = meterRef.current.getRawValue();
+      if (raw > rawPeak) rawPeak = raw;
+
+      const display = Math.max(0, Math.min(100, Math.round(raw)));
+      setCalibLive(display);
+
+      const elapsed = Date.now() - startedAt;
+      const remaining = Math.max(0, CALIB_DURATION - Math.floor(elapsed / 1000));
+      setCalibTimeLeft(remaining);
+
+      // синхронизация с проектором
+      updateState({ liveLevel: display });
+
+      if (elapsed >= CALIB_DURATION * 1000) {
+        finishCalibration(rawPeak);
+      }
+    }, 100);
+  }
+
+  async function finishCalibration(rawPeak) {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (meterRef.current) {
+      meterRef.current.stop();
+      meterRef.current = null;
+    }
+    setCalibLive(0);
+
+    const ok = rawPeak >= CALIB_MIN_RAW;
+
+    let newSens = sensitivity;
+    if (ok) {
+      newSens = CALIB_TARGET / rawPeak;
+      newSens = Math.max(0.2, Math.min(5, newSens));
+      newSens = Math.round(newSens * 10) / 10;
+    }
+
+    const lastCalib = {
+      rawPeak: Math.round(rawPeak),
+      newSens: ok ? newSens : null,
+      ok,
+      target: CALIB_TARGET,
+      ts: Date.now(),
+    };
+
+    await updateState({
+      phase: 'calib_result',
+      liveLevel: 0,
+      startedAt: null,
+      lastCalib,
+      ...(ok ? { sensitivity: newSens } : {}),
+    });
+  }
+
+  async function cancelCalibration() {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (countdownRef.current) {
+      clearInterval(countdownRef.current);
+      countdownRef.current = null;
+    }
+    if (meterRef.current) {
+      meterRef.current.stop();
+      meterRef.current = null;
+    }
+    setCalibLive(0);
+    setCalibCount(0);
+    await updateState({ phase: 'idle', liveLevel: 0, startedAt: null });
   }
 
   async function testMic() {
@@ -269,7 +424,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   function selectParticipant(id) {
-    if (isMeasuring || isCountingDown) return;
+    if (busy) return;
     updateState({ activeParticipantId: id, phase: 'idle' });
   }
 
@@ -288,7 +443,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   function removeParticipant(id) {
-    if (isMeasuring || isCountingDown) return;
+    if (busy) return;
     const updated = state.participants.filter((p) => p.id !== id);
     const activeId =
       state.activeParticipantId === id
@@ -298,13 +453,13 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   function resetScores() {
-    if (isMeasuring || isCountingDown) return;
+    if (busy) return;
     const updated = (state.participants || []).map((p) => ({ ...p, score: 0 }));
     updateState({ participants: updated, phase: 'idle', lastResult: null });
   }
 
   function resetAll() {
-    if (isMeasuring || isCountingDown) return;
+    if (busy) return;
     if (!confirm('Удалить всех участников и сбросить результаты?')) return;
     initSession({
       phase: 'idle',
@@ -313,6 +468,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
       durationSec: state.durationSec || 10,
       liveLevel: 0,
       sensitivity: state.sensitivity ?? 1,
+      calibDurationSec: CALIB_DURATION,
     });
   }
 
@@ -322,9 +478,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   const sorted = [...(state.participants || [])].sort((a, b) => b.score - a.score);
-
-  // Сортировка и нумерация участников включаются ТОЛЬКО после нажатия «Финал»
-  const isFinalShown = state.phase === 'final';
+  const isFinalShown = phase === 'final';
   const displayParticipants = isFinalShown ? sorted : (state.participants || []);
 
   return (
@@ -349,9 +503,78 @@ export default function ControlPanel({ showProjectorButton = false }) {
         </button>
       )}
 
-      {/* ===== Блок замера ===== */}
+      {/* ===== Блок замера / калибровки ===== */}
       <div style={measureBox}>
-        {isCountingDown ? (
+        {isCalibCountdown ? (
+          <>
+            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+              Калибровка — приготовьтесь шуметь…
+            </div>
+            <div style={{ fontSize: '5rem', fontWeight: 900, color: '#fbbf24', lineHeight: 1 }}>
+              {calibCount}
+            </div>
+          </>
+        ) : isCalibMeasuring ? (
+          <>
+            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+              Калибровка — шумите громче! ({calibTimeLeft}с)
+            </div>
+            <div style={{ fontSize: '3rem', fontWeight: 900, color: '#fbbf24', lineHeight: 1, marginBottom: '0.5rem' }}>
+              {calibLive} дБ
+            </div>
+            <div
+              style={{
+                height: '32px',
+                background: '#0f172a',
+                borderRadius: '999px',
+                overflow: 'hidden',
+                marginBottom: '0.5rem',
+              }}
+            >
+              <div
+                style={{
+                  height: '100%',
+                  width: `${calibLive}%`,
+                  background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
+                  transition: 'width 0.1s',
+                }}
+              />
+            </div>
+            <button onClick={cancelCalibration} style={stopBtn}>
+              ⏹ Отменить
+            </button>
+          </>
+        ) : isCalibResult && state.lastCalib ? (
+          <>
+            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+              Результат калибровки
+            </div>
+            <div style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '0.25rem' }}>
+              Пик: {state.lastCalib.rawPeak} дБ
+            </div>
+            {state.lastCalib.ok ? (
+              <div style={{ color: '#4ade80', fontWeight: 700, marginBottom: '0.75rem' }}>
+                ✓ Чувствительность: {state.lastCalib.newSens}
+              </div>
+            ) : (
+              <div style={{ color: '#f87171', fontWeight: 700, marginBottom: '0.75rem' }}>
+                ✕ Зал слишком тихий ({state.lastCalib.rawPeak} &lt; {CALIB_MIN_RAW}). Повторите.
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button onClick={calibrateMic} style={secondaryBtn}>
+                🔁 Повторить калибровку
+              </button>
+              <button
+                onClick={() => updateState({ phase: 'idle', liveLevel: 0 })}
+                style={primaryBtn}
+              >
+                Готово
+              </button>
+            </div>
+          </>
+        ) : isCountingDown ? (
           <>
             <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
               Приготовьтесь…
@@ -363,12 +586,12 @@ export default function ControlPanel({ showProjectorButton = false }) {
         ) : !isMeasuring ? (
           <button
             onClick={startMeasurement}
-            disabled={state.phase === 'final' || !state.participants?.length}
+            disabled={phase === 'final' || !state.participants?.length || busy}
             style={{
               ...startBtn,
-              opacity: state.phase === 'final' || !state.participants?.length ? 0.5 : 1,
+              opacity: phase === 'final' || !state.participants?.length ? 0.5 : 1,
               cursor:
-                state.phase === 'final' || !state.participants?.length
+                phase === 'final' || !state.participants?.length
                   ? 'not-allowed'
                   : 'pointer',
             }}
@@ -449,7 +672,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
                   <div style={{ display: 'flex', gap: '0.4rem' }}>
                     <button
-                      disabled={isMeasuring || isCountingDown}
+                      disabled={busy}
                       onClick={() => selectParticipant(p.id)}
                       style={{
                         flex: 1,
@@ -458,7 +681,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
                         background: isActive ? '#312e81' : '#1e293b',
                         color: 'white',
                         borderRadius: '0.75rem',
-                        cursor: isMeasuring || isCountingDown ? 'not-allowed' : 'pointer',
+                        cursor: busy ? 'not-allowed' : 'pointer',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
@@ -494,7 +717,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
                       </span>
                     </button>
                     <button
-                      disabled={isMeasuring || isCountingDown}
+                      disabled={busy}
                       onClick={() => removeParticipant(p.id)}
                       style={removeBtn}
                       title="Удалить"
@@ -578,13 +801,25 @@ export default function ControlPanel({ showProjectorButton = false }) {
       )}
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <button onClick={() => updateState({ phase: 'idle' })} style={secondaryBtn}>В ожидание</button>
-        <button onClick={resetScores} style={secondaryBtn}>Сбросить результаты</button>
-        <button onClick={resetAll} style={dangerBtn}>Очистить всё</button>
-        <button onClick={() => updateState({ phase: 'final' })} style={primaryBtn}>🏆 Финал</button>
+        <button
+          disabled={busy}
+          onClick={() => updateState({ phase: 'idle', liveLevel: 0, startedAt: null })}
+          style={secondaryBtn}
+        >
+          В ожидание
+        </button>
+        <button disabled={busy} onClick={resetScores} style={secondaryBtn}>Сбросить результаты</button>
+        <button disabled={busy} onClick={resetAll} style={dangerBtn}>Очистить всё</button>
+        <button
+          disabled={busy}
+          onClick={() => updateState({ phase: 'final' })}
+          style={primaryBtn}
+        >
+          🏆 Финал
+        </button>
       </div>
 
-      {/* ===== Нижний блок: длительность над чувствительностью ===== */}
+      {/* ===== Нижний блок ===== */}
       <div
         style={{
           marginTop: '2rem',
@@ -597,7 +832,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
           {[5, 10, 15].map((d) => (
             <button
               key={d}
-              disabled={isMeasuring || isCountingDown}
+              disabled={busy}
               onClick={() => updateState({ durationSec: d })}
               style={{
                 flex: 1,
@@ -606,7 +841,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
                 background: state.durationSec === d ? '#312e81' : '#1e293b',
                 color: 'white',
                 borderRadius: '0.5rem',
-                cursor: isMeasuring || isCountingDown ? 'not-allowed' : 'pointer',
+                cursor: busy ? 'not-allowed' : 'pointer',
                 fontWeight: state.durationSec === d ? 'bold' : 'normal',
               }}
             >
@@ -620,17 +855,26 @@ export default function ControlPanel({ showProjectorButton = false }) {
         </div>
         <input
           type="range"
-          min="0.5"
-          max="3"
+          min="0.2"
+          max="5"
           step="0.1"
           value={sensitivity}
-          disabled={isMeasuring || isCountingDown}
+          disabled={busy}
           onChange={(e) => updateState({ sensitivity: parseFloat(e.target.value) })}
           style={{ width: '100%' }}
         />
+
+        <button
+          onClick={calibrateMic}
+          disabled={busy}
+          style={{ ...secondaryBtn, width: '100%', marginTop: '0.5rem' }}
+        >
+          🎚 Калибровка по залу ({CALIB_DURATION} сек)
+        </button>
+
         <button
           onClick={testMic}
-          disabled={isMeasuring || isCountingDown}
+          disabled={busy}
           style={{ ...secondaryBtn, width: '100%', marginTop: '0.5rem' }}
         >
           🎧 Тест микрофона (4 сек)
@@ -648,9 +892,6 @@ const badge = { fontSize: '0.75rem', padding: '0.25rem 0.6rem', borderRadius: '9
 const offlineBanner = { padding: '0.6rem 1rem', background: '#7f1d1d', color: 'white', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '0.9rem' };
 const label = { fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' };
 const measureBox = { padding: '1rem', background: '#1e293b', borderRadius: '0.75rem', border: '1px solid #334155', marginBottom: '1rem' };
-const timerDisplay = { fontSize: '3rem', fontWeight: 900, textAlign: 'center', color: '#fbbf24', lineHeight: 1, marginBottom: '0.5rem' };
-const progressBarOuter = { height: '12px', background: '#0f172a', borderRadius: '999px', overflow: 'hidden' };
-const progressBarInner = { height: '100%', transition: 'width 0.25s linear' };
 
 const inputStyle = {
   flex: 1,
