@@ -212,8 +212,8 @@ function IdleScreen({ participants, active, calibrated }) {
           src="/images/clap-neon.png"
           alt=""
           style={{
-            width: '45vh',
-            height: '45vh',
+            width: '55vh',
+            height: '55vh',
             objectFit: 'contain',
             opacity: 0.07,
             filter: 'blur(6px)',
@@ -236,8 +236,8 @@ function IdleScreen({ participants, active, calibrated }) {
             src="/images/clap-neon.png"
             alt=""
             style={{
-              width: '14vh',
-              height: '14vh',
+              width: '18vh',
+              height: '18vh',
               objectFit: 'contain',
               filter: 'drop-shadow(0 0 28px rgba(255,170,60,0.65))',
             }}
