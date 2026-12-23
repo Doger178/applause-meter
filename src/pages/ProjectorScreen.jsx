@@ -280,7 +280,7 @@ function IdleScreen({ participants, active, calibrated }) {
               style={{
                 fontSize: '2.6vh',
                 color: PALETTE.violet,
-                letterSpacing: '0.3em',
+                letterSpacing: '0.1em',
                 textTransform: 'uppercase',
                 marginBottom: '1vh',
                 fontWeight: 600,
