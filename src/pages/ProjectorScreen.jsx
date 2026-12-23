@@ -935,7 +935,7 @@ function ResultScreen({ lastResult, participants }) {
         <div
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '6vh',
+            fontSize: '3vh',
             fontWeight: 900,
             color: PALETTE.gold,
             textShadow:
