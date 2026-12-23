@@ -756,6 +756,9 @@ function FinalScreen({ sorted, winner }) {
   const first = winner || list[0] || null;
   const hasScores = first && (first.score || 0) > 0;
 
+  // Ограничиваем список топ-10, чтобы не уходил за экран
+  const topList = list.slice(0, 10);
+
   if (!first || !hasScores) {
     return (
       <motion.div
@@ -790,7 +793,7 @@ function FinalScreen({ sorted, winner }) {
       style={{
         width: '100%',
         maxWidth: '1500px',
-        padding: '2vh 4vw 2vh',
+        padding: '1.5vh 4vw',
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -818,12 +821,12 @@ function FinalScreen({ sorted, winner }) {
         <motion.div
           initial={{ y: -30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          style={{ textAlign: 'center', marginBottom: '2vh' }}
+          style={{ textAlign: 'center', marginBottom: '1.5vh' }}
         >
-          <div style={{ fontSize: '7vh', lineHeight: 1, marginBottom: '0.5vh' }}>🏆</div>
+          <div style={{ fontSize: '5.5vh', lineHeight: 1, marginBottom: '0.25vh' }}>🏆</div>
           <p
             style={{
-              fontSize: '2.4vh',
+              fontSize: '2vh',
               color: PALETTE.violet,
               letterSpacing: '0.3em',
               textTransform: 'uppercase',
@@ -838,7 +841,7 @@ function FinalScreen({ sorted, winner }) {
             transition={{ type: 'spring', stiffness: 100 }}
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '10vh',
+              fontSize: '8.5vh',
               fontWeight: 900,
               color: '#f8fafc',
               textShadow:
@@ -851,7 +854,7 @@ function FinalScreen({ sorted, winner }) {
           <p
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '5vh',
+              fontSize: '4.2vh',
               fontWeight: 900,
               color: PALETTE.gold,
               textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
@@ -861,9 +864,9 @@ function FinalScreen({ sorted, winner }) {
           </p>
         </motion.div>
 
-        {list.length > 0 && (
+        {topList.length > 0 && (
           <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
-            {list.map((r, i) => {
+            {topList.map((r, i) => {
               const isWinner = i === 0;
               const barWidth = Math.max(0, Math.min(100, r.score || 0));
 
@@ -874,25 +877,25 @@ function FinalScreen({ sorted, winner }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '16px',
-                    marginBottom: '1vh',
-                    padding: '0.8vh 20px',
-                    borderRadius: '16px',
+                    marginBottom: '0.7vh',
+                    padding: '0.5vh 20px',
+                    borderRadius: '14px',
                     background: isWinner
                       ? 'rgba(255,209,102,0.08)'
                       : 'rgba(255,255,255,0.04)',
                     border: isWinner
                       ? '1px solid rgba(255,209,102,0.35)'
                       : '1px solid rgba(255,255,255,0.08)',
-                    animation: 'fadeInRow 0.6s ease-out both',
-                    animationDelay: `${0.15 + i * 0.12}s`,
+                    animation: 'fadeInRow 0.5s ease-out both',
+                    animationDelay: `${0.1 + i * 0.08}s`,
                   }}
                 >
                   <span
                     style={{
-                      width: '44px',
+                      width: '40px',
                       flexShrink: 0,
                       color: isWinner ? PALETTE.gold : PALETTE.textMuted,
-                      fontSize: '2.4vh',
+                      fontSize: '2.2vh',
                       fontWeight: isWinner ? 700 : 400,
                     }}
                   >
@@ -902,7 +905,7 @@ function FinalScreen({ sorted, winner }) {
                     style={{
                       width: 'clamp(140px, 22%, 280px)',
                       flexShrink: 0,
-                      fontSize: '2.6vh',
+                      fontSize: '2.4vh',
                       fontWeight: 600,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -915,7 +918,7 @@ function FinalScreen({ sorted, winner }) {
                     style={{
                       flex: '1 1 200px',
                       minWidth: '120px',
-                      height: '3.5vh',
+                      height: '2.8vh',
                       background: 'rgba(255,255,255,0.06)',
                       borderRadius: '999px',
                       overflow: 'hidden',
@@ -928,16 +931,16 @@ function FinalScreen({ sorted, winner }) {
                         background:
                           'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
                         opacity: 0.85,
-                        transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.3 + i * 0.12}s`,
+                        transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.25 + i * 0.08}s`,
                       }}
                     />
                   </div>
                   <span
                     style={{
-                      width: '84px',
+                      width: '80px',
                       flexShrink: 0,
                       textAlign: 'right',
-                      fontSize: '2.6vh',
+                      fontSize: '2.4vh',
                       fontWeight: 'bold',
                       color: PALETTE.gold,
                     }}
