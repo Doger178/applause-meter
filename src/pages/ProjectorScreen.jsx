@@ -189,32 +189,53 @@ function IdleScreen({ participants, active, calibrated }) {
       }}
     >
       <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '45vh',
-          opacity: 0.05,
-          filter: 'blur(8px)',
-          pointerEvents: 'none',
-          zIndex: 0,
-          overflow: 'hidden',
-        }}
-      >
-        👏
-      </div>
+  aria-hidden
+  style={{
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+    zIndex: 0,
+    overflow: 'hidden',
+  }}
+>
+  <img
+    src="/images/clap-neon.png"
+    alt=""
+    style={{
+      width: '45vh',
+      height: '45vh',
+      objectFit: 'contain',
+      opacity: 0.07,
+      filter: 'blur(6px)',
+    }}
+  />
+</div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
-        <motion.div
-          animate={{ scale: [1, 1.08, 1] }}
-          transition={{ repeat: Infinity, duration: 3 }}
-          style={{ fontSize: '14vh', marginBottom: '2vh', lineHeight: 1 }}
-        >
-          👏
-        </motion.div>
+       <motion.div
+  animate={{ scale: [1, 1.08, 1] }}
+  transition={{ repeat: Infinity, duration: 3 }}
+  style={{
+    marginBottom: '2vh',
+    lineHeight: 1,
+    display: 'flex',
+    justifyContent: 'center',
+  }}
+>
+  <img
+    src="/images/clap-neon.png"
+    alt=""
+    style={{
+      width: '14vh',
+      height: '14vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 0 28px rgba(255,170,60,0.65))',
+    }}
+  />
+</motion.div>
 
         {!calibrated ? (
           <>
@@ -628,15 +649,39 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         </div>
       </div>
 
-      <p
-        style={{
-          fontSize: '2.6vh',
-          color: PALETTE.textMain,
-          marginTop: '2vh',
-        }}
-      >
-        👏 Жмём громче! 👏
-      </p>
+     <div
+  style={{
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '1.2vw',
+    marginTop: '2vh',
+  }}
+>
+  <img
+    src="/images/clap-neon.png"
+    alt=""
+    style={{
+      width: '6vh',
+      height: '6vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 0 18px rgba(255,170,60,0.7))',
+    }}
+  />
+  <span style={{ fontSize: '2.6vh', color: PALETTE.textMain }}>
+    Жмём громче!
+  </span>
+  <img
+    src="/images/clap-neon.png"
+    alt=""
+    style={{
+      width: '6vh',
+      height: '6vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 0 18px rgba(255,170,60,0.7))',
+    }}
+  />
+</div>
 
       <div
         style={{
