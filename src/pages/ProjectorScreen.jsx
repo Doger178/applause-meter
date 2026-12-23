@@ -448,9 +448,31 @@ function CalculatingScreen({ participants }) {
         <motion.div
           animate={{ scale: [1, 1.08, 1] }}
           transition={{ repeat: Infinity, duration: 2.5 }}
-          style={{ fontSize: '12vh', marginBottom: '1.5vh', lineHeight: 1 }}
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            marginBottom: '1.5vh',
+            lineHeight: 1,
+          }}
         >
-          📊
+          <img
+            src="/images/itog.png"
+            alt=""
+            onError={(e) => {
+              // Если картинки нет — откатываемся на эмодзи
+              e.currentTarget.style.display = 'none';
+              e.currentTarget.parentElement.insertAdjacentHTML(
+                'beforeend',
+                '<span style="font-size:12vh;line-height:1">📊</span>'
+              );
+            }}
+            style={{
+              width: '12vh',
+              height: '12vh',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 0 26px rgba(255,209,102,0.55))',
+            }}
+          />
         </motion.div>
 
         <p
