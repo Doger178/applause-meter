@@ -16,6 +16,7 @@ const PALETTE = {
   textMain: '#f8fafc',
   textMuted: '#94a3b8',
   voted: '#a78bfa',
+  white: '#ffffff',
 };
 
 const glass = {
@@ -32,6 +33,13 @@ const CALIB_DURATION_DEFAULT = 7;
 const CALIB_MIN_RAW = 2;
 
 const formatDb = (value) => `${Math.round(value || 0)} дБ`;
+
+// Цвет кольца по уровню — синхронно с эквалайзером (зелёный → жёлтый → красный)
+function levelColor(level) {
+  const v = Math.max(0, Math.min(100, level || 0));
+  const hue = 150 - v * 1.5; // 150° зелёный → 60° жёлтый → 0° красный
+  return `hsl(${hue}, 85%, 55%)`;
+}
 
 export default function ProjectorScreen() {
   const { state } = useGameState();
@@ -108,10 +116,7 @@ export default function ProjectorScreen() {
           )}
 
           {phase === 'calculating' && (
-            <CalculatingScreen
-              key="calculating"
-              participants={participants}
-            />
+            <CalculatingScreen key="calculating" participants={participants} />
           )}
 
           {phase === 'countdown' && active && (
@@ -272,7 +277,6 @@ function IdleScreen({ participants, active, calibrated }) {
             >
               Микрофон не откалиброван
             </h1>
-           
           </>
         ) : active ? (
           <>
@@ -451,7 +455,6 @@ function CalculatingScreen({ participants }) {
             src="/images/itog.png"
             alt=""
             onError={(e) => {
-              // Если картинки нет — откатываемся на эмодзи
               e.currentTarget.style.display = 'none';
               e.currentTarget.parentElement.insertAdjacentHTML(
                 'beforeend',
@@ -467,7 +470,6 @@ function CalculatingScreen({ participants }) {
           />
         </motion.div>
 
-        
         <h1
           style={{
             fontFamily: 'var(--font-display)',
@@ -601,6 +603,9 @@ function CountdownScreen({ active }) {
           textShadow:
             '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,209,102,0.4)',
           marginBottom: '3vh',
+          maxWidth: '85vw',
+          wordBreak: 'break-word',
+          overflowWrap: 'anywhere',
         }}
       >
         {active.name}
@@ -665,6 +670,26 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
   const R = 48;
   const C = 2 * Math.PI * R;
 
+  // Цвет кольца синхронно с эквалайзером
+  const ringColor = levelColor(smoothLevel);
+
+  // Авторазмер шрифта для длинного имени, чтобы не вылезало за круг
+  const nameLen = active?.name?.length || 0;
+  const nameFontSize =
+    nameLen > 26
+      ? '1.9vh'
+      : nameLen > 20
+      ? '2.3vh'
+      : nameLen > 16
+      ? '2.8vh'
+      : nameLen > 12
+      ? '3.5vh'
+      : nameLen > 9
+      ? '4.3vh'
+      : nameLen > 6
+      ? '5vh'
+      : '5.6vh';
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -693,6 +718,19 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
           margin: '0 auto',
         }}
       >
+        {/* Мягкое свечение внутри круга в цвет уровня */}
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: '10%',
+            borderRadius: '50%',
+            background: `radial-gradient(circle, ${ringColor}26 0%, transparent 70%)`,
+            transition: 'background 0.2s ease-out',
+            pointerEvents: 'none',
+          }}
+        />
+
         <svg
           viewBox="0 0 120 120"
           style={{
@@ -701,10 +739,8 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             width: '100%',
             height: '100%',
             transform: 'rotate(-90deg)',
-            filter:
-              remaining <= 3
-                ? 'drop-shadow(0 0 18px rgba(255,107,107,0.9))'
-                : 'drop-shadow(0 0 14px rgba(255,209,102,0.55))',
+            filter: `drop-shadow(0 0 16px ${ringColor})`,
+            transition: 'filter 0.2s ease-out',
           }}
         >
           <circle
@@ -719,7 +755,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             cx="60"
             cy="60"
             r={R}
-            stroke={remaining <= 3 ? PALETTE.coral : 'url(#ringGradient)'}
+            stroke={ringColor}
             strokeWidth="4"
             fill="none"
             strokeDasharray={C}
@@ -732,14 +768,8 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
               repeat: remaining <= 3 ? Infinity : 0,
               duration: 0.6,
             }}
+            style={{ transition: 'stroke 0.2s ease-out' }}
           />
-          <defs>
-            <linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor={PALETTE.gold} />
-              <stop offset="55%" stopColor={PALETTE.goldDark} />
-              <stop offset="100%" stopColor={PALETTE.coral} />
-            </linearGradient>
-          </defs>
         </svg>
 
         <div
@@ -750,8 +780,10 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
-            gap: '1.5vh',
-            padding: '0 12%',
+            gap: '1vh',
+            padding: '0 15%',
+            boxSizing: 'border-box',
+            overflow: 'hidden',
           }}
         >
           <motion.h1
@@ -760,14 +792,22 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             animate={{ scale: 1 }}
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '5.6vh',
+              fontSize: nameFontSize,
               fontWeight: 800,
               color: PALETTE.gold,
               textShadow:
                 '0 2px 0 rgba(0,0,0,0.35), 0 6px 20px rgba(255,209,102,0.4)',
-              lineHeight: 1.05,
+              lineHeight: 1.08,
               maxWidth: '100%',
               textAlign: 'center',
+              wordBreak: 'break-word',
+              overflowWrap: 'anywhere',
+              hyphens: 'auto',
+              display: '-webkit-box',
+              WebkitLineClamp: 3,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              margin: 0,
             }}
           >
             {active.name}
@@ -871,49 +911,81 @@ function ResultScreen({ lastResult, participants }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
+      initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0 }}
-      style={{ textAlign: 'center', width: '100%' }}
+      style={{
+        width: '100%',
+        maxWidth: '1100px',
+        height: '70vh',
+        minHeight: '480px',
+        display: 'grid',
+        gridTemplateRows: '1fr auto 1fr',
+        alignItems: 'stretch',
+        justifyItems: 'center',
+        textAlign: 'center',
+        padding: '2vh 4vw',
+        boxSizing: 'border-box',
+      }}
     >
-      <p
+      {/* Верхняя строка — прижата к имени */}
+      <div
         style={{
-          fontSize: '2.6vh',
-          color: PALETTE.violet,
-          letterSpacing: '0.3em',
-          textTransform: 'uppercase',
-          fontWeight: 600,
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          paddingBottom: '2vh',
         }}
       >
-        Результат записан:
-      </p>
+        <p
+          style={{
+            fontSize: '2.8vh',
+            color: PALETTE.violet,
+            letterSpacing: '0.3em',
+            textTransform: 'uppercase',
+            fontWeight: 700,
+            margin: 0,
+          }}
+        >
+          Результат записан:
+        </p>
+      </div>
 
-      <h1
+      {/* Имя — ровно по центру */}
+      <motion.h1
+        initial={{ scale: 0.8 }}
+        animate={{ scale: 1 }}
+        transition={{ type: 'spring', stiffness: 150 }}
         style={{
           fontFamily: 'var(--font-display)',
-          fontSize: '9vh',
+          fontSize: '9.5vh',
           fontWeight: 900,
-          margin: '1vh 0 2vh',
+          margin: 0,
           color: PALETTE.gold,
-          textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.5)',
+          textShadow:
+            '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,209,102,0.35)',
+          lineHeight: 1.05,
+          maxWidth: '90%',
+          wordBreak: 'break-word',
+          overflowWrap: 'anywhere',
+          textAlign: 'center',
         }}
       >
         {participant?.name || '—'}
-      </h1>
+      </motion.h1>
 
+      {/* Нижняя строка — галочка, прижата к имени */}
       <motion.div
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 120 }}
         style={{
-          marginTop: '2vh',
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '2vh',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          paddingTop: '2vh',
         }}
       >
-        
         <img
           src="/images/galka.png"
           alt="Готово"
@@ -998,7 +1070,12 @@ function FinalScreen({ sorted, winner }) {
           <img
             src="/images/kybok.png"
             alt=""
-            style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: 0.06 }}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              opacity: 0.06,
+            }}
           />
         </div>
       </div>
@@ -1056,7 +1133,8 @@ function FinalScreen({ sorted, winner }) {
               fontSize: '4.2vh',
               fontWeight: 900,
               color: PALETTE.gold,
-              textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+              textShadow:
+                '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
               whiteSpace: 'nowrap',
             }}
           >
@@ -1136,8 +1214,12 @@ function FinalScreen({ sorted, winner }) {
                           'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
                         opacity: 0.85,
                         clipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
-                        WebkitClipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
-                        transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.25 + i * 0.08}s`,
+                        WebkitClipPath: `inset(0 ${
+                          100 - barWidth
+                        }% 0 0 round 999px)`,
+                        transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${
+                          0.25 + i * 0.08
+                        }s`,
                       }}
                     />
                   </div>
@@ -1203,7 +1285,8 @@ function CalibCountdownScreen() {
           fontWeight: 900,
           color: PALETTE.gold,
           marginBottom: '3vh',
-          textShadow: '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,209,102,0.4)',
+          textShadow:
+            '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,209,102,0.4)',
         }}
       >
         Приготовьтесь шуметь!
@@ -1444,27 +1527,27 @@ function CalibResultScreen({ lastCalib }) {
         style={{ textAlign: 'center', width: '100%' }}
       >
         <motion.div
-  initial={{ scale: 0.4, opacity: 0 }}
-  animate={{ scale: 1, opacity: 1 }}
-  transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
-  style={{
-    display: 'flex',
-    justifyContent: 'center',
-    marginBottom: '2vh',
-    lineHeight: 1,
-  }}
->
-  <img
-    src="/images/galka.png"
-    alt="Калибровка завершена"
-    style={{
-      width: '19vh',
-      height: '19vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 0 30px rgba(74,222,128,0.55))',
-    }}
-  />
-</motion.div>
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            marginBottom: '2vh',
+            lineHeight: 1,
+          }}
+        >
+          <img
+            src="/images/galka.png"
+            alt="Калибровка завершена"
+            style={{
+              width: '19vh',
+              height: '19vh',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 0 30px rgba(74,222,128,0.55))',
+            }}
+          />
+        </motion.div>
         <p
           style={{
             fontSize: '2.8vh',
@@ -1507,7 +1590,8 @@ function CalibResultScreen({ lastCalib }) {
           fontWeight: 900,
           color: PALETTE.coral,
           marginTop: '1.5vh',
-          textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+          textShadow:
+            '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
         }}
       >
         Зал слишком тихий
