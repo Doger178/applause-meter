@@ -932,20 +932,7 @@ function ResultScreen({ lastResult, participants }) {
           gap: '2vh',
         }}
       >
-        <div
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: '3vh',
-            fontWeight: 900,
-            color: PALETTE.gold,
-            textShadow:
-              '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 60px rgba(255,209,102,0.35)',
-            lineHeight: 1,
-          }}
-        >
-          ГОТОВО
-        </div>
-
+        
         <img
           src="/images/galka.png"
           alt="Готово"
