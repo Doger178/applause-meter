@@ -1,12 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useState, useEffect, useRef } from 'react';
 import { useGameState } from '../hooks/useGameState.js';
 import { createAudioMeter } from '../utils/audioMeter.js';
 
-// Реальный микрофон. Для отладки без микрофона можно временно поставить true
+// === ВРЕМЕННАЯ ЭМУЛЯЦИЯ МИКРОФОНА (выключена) ===
 const USE_FAKE_MIC = false;
-
-// Условная шкала: 0–100 внутренних единиц отображаем как 0–100 дБ
-const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
 function createFakeAudioMeter(sensitivity = 1) {
   const startTime = Date.now();
@@ -23,6 +20,13 @@ function createFakeAudioMeter(sensitivity = 1) {
     stop() {},
   };
 }
+// === КОНЕЦ ВРЕМЕННОЙ ЭМУЛЯЦИИ ===
+
+// Веса гибридной метрики: 0.5*пик + 0.5*среднее
+const PEAK_WEIGHT = 0.5;
+const AVG_WEIGHT = 0.5;
+
+const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
 export default function ControlPanel({ showProjectorButton = false }) {
   const { state, loaded, connected, updateState, initSession } = useGameState();
@@ -40,12 +44,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const meterRef = useRef(null);
   const intervalRef = useRef(null);
   const countdownRef = useRef(null);
-
-  // Для гибридного расчёта: пик + среднее
   const peakRef = useRef(0);
   const sumRef = useRef(0);
   const countRef = useRef(0);
-
+  const startingRef = useRef(false);
   const initOnceRef = useRef(false);
   const lastSentRef = useRef({ level: 0, ts: 0 });
 
@@ -78,6 +80,15 @@ export default function ControlPanel({ showProjectorButton = false }) {
     setRoomReady(true);
   }, [loaded, state, initSession]);
 
+  // Остановить микрофон при размонтировании
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      if (countdownRef.current) clearInterval(countdownRef.current);
+      if (meterRef.current) meterRef.current.stop();
+    };
+  }, []);
+
   if (!loaded || !roomReady) {
     return <div style={{ padding: '2rem', textAlign: 'center' }}>Загрузка…</div>;
   }
@@ -93,24 +104,34 @@ export default function ControlPanel({ showProjectorButton = false }) {
       alert('Сначала добавьте хотя бы одного участника');
       return;
     }
-    if (isMeasuring || isCountingDown) return;
+    if (isMeasuring || isCountingDown || startingRef.current) return;
 
-    // 1. Запрашиваем разрешение на микрофон СРАЗУ при первом нажатии «Старт»
+    startingRef.current = true;
+
+    // 1) Запрашиваем микрофон сразу по нажатию кнопки
+    let meter;
     try {
-      if (!meterRef.current) {
-        meterRef.current = USE_FAKE_MIC
-          ? createFakeAudioMeter(sensitivity)
-          : await createAudioMeter();
-      }
+      meter = USE_FAKE_MIC
+        ? createFakeAudioMeter(sensitivity)
+        : await createAudioMeter();
     } catch (err) {
+      startingRef.current = false;
       alert(
         'Не удалось получить доступ к микрофону.\nУбедитесь, что сайт открыт по HTTPS и разрешение на микрофон дано.'
       );
       console.error(err);
       return;
     }
+    startingRef.current = false;
 
-    // 2. Только после успешного доступа к микрофону запускаем отсчёт 3-2-1
+    meterRef.current = meter;
+    peakRef.current = 0;
+    sumRef.current = 0;
+    countRef.current = 0;
+    setPeakLevel(0);
+    setLiveLevel(0);
+
+    // 2) Запускаем обратный отсчёт 3-2-1
     setIsCountingDown(true);
     setCountdown(3);
     await updateState({ phase: 'countdown', liveLevel: 0 });
@@ -132,7 +153,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   async function actuallyStart() {
     try {
-      // Микрофон уже открыт в startMeasurement; на всякий случай проверяем
+      // Микрофон уже открыт в startMeasurement; на всякий случай fallback
       if (!meterRef.current) {
         meterRef.current = USE_FAKE_MIC
           ? createFakeAudioMeter(sensitivity)
@@ -142,7 +163,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
       peakRef.current = 0;
       sumRef.current = 0;
       countRef.current = 0;
-
       setPeakLevel(0);
       setLiveLevel(0);
       setIsMeasuring(true);
@@ -158,13 +178,12 @@ export default function ControlPanel({ showProjectorButton = false }) {
       const startTime = Date.now();
       intervalRef.current = setInterval(async () => {
         if (!meterRef.current) return;
-
         const level = meterRef.current.getLevel();
 
-        // Обновляем пик и сумму для среднего
-        if (level > peakRef.current) peakRef.current = level;
+        // Гибрид: накапливаем сумму и количество для среднего
         sumRef.current += level;
         countRef.current += 1;
+        if (level > peakRef.current) peakRef.current = level;
 
         setLiveLevel(level);
         setPeakLevel(peakRef.current);
@@ -203,31 +222,25 @@ export default function ControlPanel({ showProjectorButton = false }) {
       meterRef.current.stop();
       meterRef.current = null;
     }
-
     setIsMeasuring(false);
     setIsCountingDown(false);
 
+    // Гибридная метрика: пик + среднее
     const peak = peakRef.current;
     const avg = countRef.current > 0 ? sumRef.current / countRef.current : 0;
-
-    // ГИБРИД: 70% среднее + 30% пик
-    const finalScore = Math.round(avg * 0.7 + peak * 0.3);
+    const finalScore = Math.max(
+      0,
+      Math.min(100, Math.round(peak * PEAK_WEIGHT + avg * AVG_WEIGHT))
+    );
 
     const updated = state.participants.map((p) =>
       p.id === state.activeParticipantId ? { ...p, score: finalScore } : p
     );
-
     await updateState({
       phase: 'result',
       participants: updated,
       liveLevel: 0,
-      startedAt: null,
-      lastResult: {
-        participantId: state.activeParticipantId,
-        score: finalScore,
-        avg: Math.round(avg),
-        peak: Math.round(peak),
-      },
+      lastResult: { participantId: state.activeParticipantId, score: finalScore },
     });
   }
 
@@ -236,10 +249,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
       const meter = USE_FAKE_MIC
         ? createFakeAudioMeter(sensitivity)
         : await createAudioMeter();
-
       let peak = 0;
       const start = Date.now();
-
       await new Promise((resolve) => {
         const iv = setInterval(() => {
           const lvl = meter.getLevel();
@@ -253,7 +264,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
           }
         }, 100);
       });
-
       setLiveLevel(0);
       setPeakLevel(0);
       alert(`Тест микрофона завершён. Пик: ${formatDb(peak)}`);
@@ -316,6 +326,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   const sorted = [...(state.participants || [])].sort((a, b) => b.score - a.score);
+  const isResultsShown = state.phase === 'final' || state.phase === 'result';
+  const displayParticipants = isResultsShown ? sorted : (state.participants || []);
 
   return (
     <div style={page}>
@@ -382,15 +394,19 @@ export default function ControlPanel({ showProjectorButton = false }) {
               <div
                 style={{
                   height: '100%',
-                  width: `${liveLevel}%`,
+                  width: `${Math.max(0, Math.min(100, liveLevel))}%`,
                   background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
                   transition: 'width 0.15s ease-out',
                 }}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#94a3b8' }}>
-              <span>Уровень: <b style={{ color: '#fbbf24' }}>{formatDb(liveLevel)}</b></span>
-              <span>Пик: <b style={{ color: '#a5b4fc' }}>{formatDb(peakLevel)}</b></span>
+              <span>
+                Уровень: <b style={{ color: '#fbbf24' }}>{formatDb(liveLevel)}</b>
+              </span>
+              <span>
+                Пик: <b style={{ color: '#a5b4fc' }}>{formatDb(peakLevel)}</b>
+              </span>
             </div>
 
             <button onClick={stopMeasurement} style={stopBtn}>
@@ -404,66 +420,91 @@ export default function ControlPanel({ showProjectorButton = false }) {
       <div style={{ marginBottom: '1rem' }}>
         <div style={label}>Участники</div>
 
-        {state.participants?.length ? (
+        {displayParticipants.length ? (
           <div style={{ display: 'grid', gap: '0.5rem' }}>
-            {state.participants.map((p) => {
+            {displayParticipants.map((p, idx) => {
               const isActive = p.id === state.activeParticipantId;
               const isVoted = (p.score || 0) > 0;
+              const showDivider = idx === 10 && displayParticipants.length > 10;
+
               return (
-                <div key={p.id} style={{ display: 'flex', gap: '0.4rem' }}>
-                  <button
-                    disabled={isMeasuring || isCountingDown}
-                    onClick={() => selectParticipant(p.id)}
-                    style={{
-                      flex: 1,
-                      padding: '0.9rem 1rem',
-                      border: isActive ? '2px solid #6366f1' : '2px solid #334155',
-                      background: isActive ? '#312e81' : '#1e293b',
-                      color: 'white',
-                      borderRadius: '0.75rem',
-                      cursor: isMeasuring || isCountingDown ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      textAlign: 'left',
-                    }}
-                  >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      {isActive && '▶ '}
-                      {p.name}
-                      {isVoted && (
-                        <span
-                          title="Уже проголосовали"
-                          style={{
-                            color: '#22c55e',
-                            fontWeight: 900,
-                            fontSize: '1.1em',
-                            lineHeight: 1,
-                            textShadow: '0 0 8px rgba(34,197,94,0.6)',
-                          }}
-                        >
-                          ✓
-                        </span>
-                      )}
-                    </span>
-                    <span
+                <Fragment key={p.id}>
+                  {showDivider && (
+                    <div
                       style={{
-                        fontWeight: 'bold',
-                        color: isVoted ? '#22c55e' : '#a5b4fc',
+                        gridColumn: '1 / -1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        margin: '0.25rem 0',
+                        color: '#64748b',
+                        fontSize: '0.75rem',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.08em',
                       }}
                     >
-                      {isVoted ? formatDb(p.score) : '—'}
-                    </span>
-                  </button>
-                  <button
-                    disabled={isMeasuring || isCountingDown}
-                    onClick={() => removeParticipant(p.id)}
-                    style={removeBtn}
-                    title="Удалить"
-                  >
-                    ✕
-                  </button>
-                </div>
+                      <div style={{ flex: 1, height: '1px', background: 'rgba(148,163,184,0.35)' }} />
+                      <span>Топ-10</span>
+                      <div style={{ flex: 1, height: '1px', background: 'rgba(148,163,184,0.35)' }} />
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button
+                      disabled={isMeasuring || isCountingDown}
+                      onClick={() => selectParticipant(p.id)}
+                      style={{
+                        flex: 1,
+                        padding: '0.9rem 1rem',
+                        border: isActive ? '2px solid #6366f1' : '2px solid #334155',
+                        background: isActive ? '#312e81' : '#1e293b',
+                        color: 'white',
+                        borderRadius: '0.75rem',
+                        cursor: isMeasuring || isCountingDown ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        {isResultsShown ? `#${idx + 1} ` : isActive && '▶ '}
+                        {p.name}
+                        {isVoted && (
+                          <span
+                            title="Уже проголосовали"
+                            style={{
+                              color: '#22c55e',
+                              fontWeight: 900,
+                              fontSize: '1.1em',
+                              lineHeight: 1,
+                              textShadow: '0 0 8px rgba(34,197,94,0.6)',
+                            }}
+                          >
+                            ✓
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        style={{
+                          fontWeight: 'bold',
+                          color: isVoted ? '#22c55e' : '#a5b4fc',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {isVoted ? formatDb(p.score) : '—'}
+                      </span>
+                    </button>
+                    <button
+                      disabled={isMeasuring || isCountingDown}
+                      onClick={() => removeParticipant(p.id)}
+                      style={removeBtn}
+                      title="Удалить"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </Fragment>
               );
             })}
           </div>
@@ -483,19 +524,56 @@ export default function ControlPanel({ showProjectorButton = false }) {
         </div>
       </div>
 
+      {/* ===== Текущий рейтинг ===== */}
       {sorted.length > 0 && (
         <div style={{ marginBottom: '1rem' }}>
           <div style={label}>Текущий рейтинг</div>
           <div style={{ display: 'grid', gap: '0.4rem' }}>
-            {sorted.map((p, i) => (
-              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem' }}>
-                <span style={{ width: '1.5rem', color: '#64748b' }}>#{i + 1}</span>
-                <span style={{ width: '7rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-                <div style={{ flex: 1, height: '8px', background: '#1e293b', borderRadius: '999px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${p.score}%`, background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)' }} />
+            {sorted.map((p, idx) => (
+              <Fragment key={p.id}>
+                {idx === 10 && sorted.length > 10 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      margin: '0.2rem 0',
+                      color: '#64748b',
+                      fontSize: '0.7rem',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.08em',
+                    }}
+                  >
+                    <div style={{ flex: 1, height: '1px', background: 'rgba(148,163,184,0.3)' }} />
+                    <span>Топ-10</span>
+                    <div style={{ flex: 1, height: '1px', background: 'rgba(148,163,184,0.3)' }} />
+                  </div>
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem' }}>
+                  <span style={{ width: '1.5rem', color: '#64748b' }}>#{idx + 1}</span>
+                  <span style={{ width: '7rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                  <div style={{ flex: 1, height: '8px', background: '#1e293b', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${Math.max(0, Math.min(100, p.score || 0))}%`,
+                        background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
+                      }}
+                    />
+                  </div>
+                  <span
+                    style={{
+                      width: '4.2rem',
+                      textAlign: 'right',
+                      color: '#a5b4fc',
+                      fontWeight: 'bold',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatDb(p.score)}
+                  </span>
                 </div>
-                <span style={{ width: '3.5rem', textAlign: 'right', color: '#a5b4fc', fontWeight: 'bold' }}>{formatDb(p.score)}</span>
-              </div>
+              </Fragment>
             ))}
           </div>
         </div>
@@ -572,7 +650,21 @@ const badge = { fontSize: '0.75rem', padding: '0.25rem 0.6rem', borderRadius: '9
 const offlineBanner = { padding: '0.6rem 1rem', background: '#7f1d1d', color: 'white', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '0.9rem' };
 const label = { fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' };
 const measureBox = { padding: '1rem', background: '#1e293b', borderRadius: '0.75rem', border: '1px solid #334155', marginBottom: '1rem' };
-const inputStyle = { flex: 1, padding: '0.75rem', fontSize: '1rem', border: '2px solid #facc15', background: '#1e293b', color: 'white', borderRadius: '0.5rem', outline: 'none' };
+const timerDisplay = { fontSize: '3rem', fontWeight: 900, textAlign: 'center', color: '#fbbf24', lineHeight: 1, marginBottom: '0.5rem' };
+const progressBarOuter = { height: '12px', background: '#0f172a', borderRadius: '999px', overflow: 'hidden' };
+const progressBarInner = { height: '100%', transition: 'width 0.25s linear' };
+
+const inputStyle = {
+  flex: 1,
+  padding: '0.75rem',
+  fontSize: '1rem',
+  border: '2px solid #facc15',
+  background: '#1e293b',
+  color: 'white',
+  borderRadius: '0.5rem',
+  outline: 'none',
+};
+
 const addBtn = { padding: '0.75rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold' };
 const removeBtn = { padding: '0 0.75rem', background: '#7f1d1d', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' };
 const projectorBtn = { width: '100%', padding: '0.9rem', fontSize: '1rem', background: '#0ea5e9', color: 'white', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 'bold', marginBottom: '1rem' };
