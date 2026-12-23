@@ -236,8 +236,8 @@ function IdleScreen({ participants, active, calibrated }) {
             src="/images/clap-neon.png"
             alt=""
             style={{
-              width: '18vh',
-              height: '18vh',
+              width: '25vh',
+              height: '25vh',
               objectFit: 'contain',
               filter: 'drop-shadow(0 0 28px rgba(255,170,60,0.65))',
             }}
@@ -249,14 +249,14 @@ function IdleScreen({ participants, active, calibrated }) {
             <p
               style={{
                 fontSize: '2.6vh',
-                color: PALETTE.coral,
+                color: PALETTE.white,
                 letterSpacing: '0.3em',
                 textTransform: 'uppercase',
                 marginBottom: '1vh',
                 fontWeight: 700,
               }}
             >
-              Требуется калибровка
+              Требуется адаптация под зал
             </p>
             <h1
               style={{
@@ -272,15 +272,7 @@ function IdleScreen({ participants, active, calibrated }) {
             >
               Микрофон не откалиброван
             </h1>
-            <p
-              style={{
-                fontSize: '2.8vh',
-                color: PALETTE.textMain,
-                marginTop: '1.5vh',
-              }}
-            >
-              Ведущий настраивает микрофон под зал
-            </p>
+           
           </>
         ) : active ? (
           <>
