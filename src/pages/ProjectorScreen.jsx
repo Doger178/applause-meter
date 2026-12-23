@@ -32,6 +32,10 @@ const glass = {
 const CALIB_DURATION_DEFAULT = 7;
 const CALIB_MIN_RAW = 2;
 
+// Общий стиль приглушённого градиента для полос (замер, калибровка, финал)
+const BAR_GRADIENT =
+  'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)';
+
 const formatDb = (value) => `${(Number(value) || 0).toFixed(1)} дБ`;
 
 function levelColor(level) {
@@ -176,9 +180,15 @@ function dynamicBg(level, phase) {
   }
   const t = Math.min(1, level / 100);
   return `
-    radial-gradient(ellipse at 50% -10%, hsl(${260 - 120 * t}, 75%, ${22 + t * 12}%) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 110%, rgba(255,209,102,${0.1 + t * 0.3}) 0%, transparent 55%),
-    linear-gradient(180deg, ${PALETTE.bgDeep} 0%, ${PALETTE.bgMid} 55%, ${PALETTE.bgTop} 100%)
+    radial-gradient(ellipse at 50% -10%, hsl(${260 - 120 * t}, 75%, ${
+    22 + t * 12
+  }%) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(255,209,102,${
+      0.1 + t * 0.3
+    }) 0%, transparent 55%),
+    linear-gradient(180deg, ${PALETTE.bgDeep} 0%, ${PALETTE.bgMid} 55%, ${
+    PALETTE.bgTop
+  } 100%)
   `;
 }
 
@@ -679,7 +689,6 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
   const C = 2 * Math.PI * R;
 
   const ringColor = levelColor(smoothLevel);
-
   const clampedLevel = Math.max(0, Math.min(100, smoothLevel));
 
   const nameLen = active?.name?.length || 0;
@@ -878,7 +887,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         })}
       </div>
 
-      {/* Полоса уровня: градиент фиксирован, полоса ОБРЕЗАЕТСЯ по проценту */}
+      {/* Полоса уровня: алгоритм тот же (обрезается), визуал как в финале */}
       <div
         style={{
           width: '80vw',
@@ -890,7 +899,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         <div
           style={{
             height: '8vh',
-            background: 'rgba(255,255,255,0.08)',
+            background: 'rgba(255,255,255,0.06)',
             borderRadius: '999px',
             border: '1px solid rgba(255,255,255,0.12)',
             position: 'relative',
@@ -901,8 +910,8 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             style={{
               position: 'absolute',
               inset: 0,
-              background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
-              boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
+              background: BAR_GRADIENT,
+              opacity: 0.85,
               clipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
               WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
               transition: 'clip-path 0.12s linear',
@@ -917,7 +926,9 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
 /* ============ ЭКРАН РЕЗУЛЬТАТА ============ */
 
 function ResultScreen({ lastResult, participants }) {
-  const participant = participants.find((p) => p.id === lastResult.participantId);
+  const participant = participants.find(
+    (p) => p.id === lastResult.participantId
+  );
 
   return (
     <motion.div
@@ -1025,12 +1036,19 @@ function FinalScreen({ sorted, winner }) {
             fontFamily: 'var(--font-display)',
             fontSize: '7vh',
             fontWeight: 900,
-            textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.5)',
+            textShadow:
+              '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.5)',
           }}
         >
           Голосование ещё не проведено
         </h1>
-        <p style={{ fontSize: '3vh', color: PALETTE.textMuted, marginTop: '2vh' }}>
+        <p
+          style={{
+            fontSize: '3vh',
+            color: PALETTE.textMuted,
+            marginTop: '2vh',
+          }}
+        >
           Ведущий скоро объявит победителя
         </p>
       </motion.div>
@@ -1206,11 +1224,14 @@ function FinalScreen({ sorted, winner }) {
                       style={{
                         position: 'absolute',
                         inset: 0,
-                        background:
-                          'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
+                        background: BAR_GRADIENT,
                         opacity: 0.85,
-                        clipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
-                        WebkitClipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
+                        clipPath: `inset(0 ${
+                          100 - barWidth
+                        }% 0 0 round 999px)`,
+                        WebkitClipPath: `inset(0 ${
+                          100 - barWidth
+                        }% 0 0 round 999px)`,
                         transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${
                           0.25 + i * 0.08
                         }s`,
@@ -1469,7 +1490,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
         </div>
       </div>
 
-      {/* Полоса уровня калибровки: градиент фиксирован, ОБРЕЗАЕТСЯ */}
+      {/* Полоса уровня калибровки: тот же визуал, что в финале */}
       <div
         style={{
           width: '80vw',
@@ -1481,7 +1502,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
         <div
           style={{
             height: '8vh',
-            background: 'rgba(255,255,255,0.08)',
+            background: 'rgba(255,255,255,0.06)',
             borderRadius: '999px',
             border: '1px solid rgba(255,255,255,0.12)',
             position: 'relative',
@@ -1492,10 +1513,12 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
             style={{
               position: 'absolute',
               inset: 0,
-              background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
-              boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
+              background: BAR_GRADIENT,
+              opacity: 0.85,
               clipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
-              WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
+              WebkitClipPath: `inset(0 ${
+                100 - clampedLevel
+              }% 0 0 round 999px)`,
               transition: 'clip-path 0.12s linear',
             }}
           />
