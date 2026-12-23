@@ -18,7 +18,10 @@ function createFakeAudioMeter(sensitivity = 1) {
     },
     getLevel() {
       const raw = this.getRawValue();
-      return Math.max(0, Math.min(100, Math.round(raw * sensitivity * 10) / 10));
+      return Math.max(
+        0,
+        Math.min(100, Math.round(raw * sensitivity * 10) / 10)
+      );
     },
     stop() {},
   };
@@ -108,7 +111,11 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   if (state === null) {
-    return <div style={{ padding: '2rem', textAlign: 'center' }}>Инициализация комнаты…</div>;
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center' }}>
+        Инициализация комнаты…
+      </div>
+    );
   }
 
   const sensitivity = state.sensitivity ?? 1;
@@ -121,7 +128,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const isFinalShown = phase === 'final';
   const isCalculatingPhase = phase === 'calculating';
 
-  const busy = isMeasuring || isCountingDown || isCalibrating || isCalculatingPhase;
+  const busy =
+    isMeasuring || isCountingDown || isCalibrating || isCalculatingPhase;
 
   const calibrationDone = Boolean(state.lastCalib?.ok);
 
@@ -286,7 +294,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
       participants: updated,
       liveLevel: 0,
       startedAt: null,
-      lastResult: { participantId: state.activeParticipantId, score: finalScore },
+      lastResult: {
+        participantId: state.activeParticipantId,
+        score: finalScore,
+      },
     });
   }
 
@@ -298,7 +309,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
     let meter;
     try {
-      meter = USE_FAKE_MIC ? createFakeAudioMeter(1) : await createAudioMeter(1);
+      meter = USE_FAKE_MIC
+        ? createFakeAudioMeter(1)
+        : await createAudioMeter(1);
     } catch (err) {
       startingRef.current = false;
       alert('Не удалось получить доступ к микрофону.\n' + (err?.message || ''));
@@ -484,6 +497,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   function resetScores() {
     if (busy) return;
+    if (!confirm('Сбросить результаты всех участников?')) return;
     const updated = participants.map((p) => ({ ...p, score: 0 }));
     updateState({ participants: updated, phase: 'idle', lastResult: null });
   }
@@ -515,6 +529,12 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const sorted = [...participants].sort((a, b) => b.score - a.score);
   const displayParticipants = isFinalShown ? sorted : participants;
 
+  const resultsBtnStyle = {
+    ...startBtn,
+    background: '#f59e0b',
+    color: '#1e293b',
+  };
+
   return (
     <div style={page}>
       <div style={header}>
@@ -523,12 +543,16 @@ export default function ControlPanel({ showProjectorButton = false }) {
           <span style={{ ...badge, color: isOnline ? '#4ade80' : '#f87171' }}>
             ● {isOnline ? 'online' : 'offline'}
           </span>
-          <span style={badge}>{USE_FAKE_MIC ? '🎭 эмуляция' : '🎤 микрофон'}</span>
+          <span style={badge}>
+            {USE_FAKE_MIC ? '🎭 эмуляция' : '🎤 микрофон'}
+          </span>
         </div>
       </div>
 
       {!connected && (
-        <div style={offlineBanner}>Нет связи с Firebase. Проверьте интернет.</div>
+        <div style={offlineBanner}>
+          Нет связи с Firebase. Проверьте интернет.
+        </div>
       )}
 
       {showProjectorButton && (
@@ -541,19 +565,46 @@ export default function ControlPanel({ showProjectorButton = false }) {
       <div style={measureBox}>
         {isCalibCountdown ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+                marginBottom: '0.5rem',
+              }}
+            >
               Калибровка — приготовьтесь шуметь…
             </div>
-            <div style={{ fontSize: '5rem', fontWeight: 900, color: '#fbbf24', lineHeight: 1 }}>
+            <div
+              style={{
+                fontSize: '5rem',
+                fontWeight: 900,
+                color: '#fbbf24',
+                lineHeight: 1,
+              }}
+            >
               {calibCount}
             </div>
           </>
         ) : isCalibMeasuring ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+                marginBottom: '0.5rem',
+              }}
+            >
               Калибровка — шумите громче! ({calibTimeLeft}с)
             </div>
-            <div style={{ fontSize: '3rem', fontWeight: 900, color: '#fbbf24', lineHeight: 1, marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '3rem',
+                fontWeight: 900,
+                color: '#fbbf24',
+                lineHeight: 1,
+                marginBottom: '0.5rem',
+              }}
+            >
               {formatDb(calibLive)}
             </div>
             <div
@@ -569,7 +620,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
                 style={{
                   height: '100%',
                   width: `${calibLive}%`,
-                  background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
+                  background:
+                    'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
                   transition: 'width 0.1s',
                 }}
               />
@@ -580,19 +632,45 @@ export default function ControlPanel({ showProjectorButton = false }) {
           </>
         ) : isCalibResult && state.lastCalib ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+                marginBottom: '0.5rem',
+              }}
+            >
               Результат калибровки
             </div>
-            <div style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '0.25rem' }}>
+            <div
+              style={{
+                fontSize: '1.4rem',
+                fontWeight: 800,
+                marginBottom: '0.25rem',
+              }}
+            >
               Пик: {formatDb(state.lastCalib.rawPeak)}
             </div>
             {state.lastCalib.ok ? (
-              <div style={{ color: '#4ade80', fontWeight: 700, marginBottom: '0.75rem' }}>
-                ✓ Чувствительность: {Number(state.lastCalib.newSens).toFixed(1)}
+              <div
+                style={{
+                  color: '#4ade80',
+                  fontWeight: 700,
+                  marginBottom: '0.75rem',
+                }}
+              >
+                ✓ Чувствительность:{' '}
+                {Number(state.lastCalib.newSens).toFixed(1)}
               </div>
             ) : (
-              <div style={{ color: '#f87171', fontWeight: 700, marginBottom: '0.75rem' }}>
-                ✕ Зал слишком тихий ({formatDb(state.lastCalib.rawPeak)} &lt; {CALIB_MIN_RAW}). Повторите.
+              <div
+                style={{
+                  color: '#f87171',
+                  fontWeight: 700,
+                  marginBottom: '0.75rem',
+                }}
+              >
+                ✕ Зал слишком тихий ({formatDb(state.lastCalib.rawPeak)} &lt;{' '}
+                {CALIB_MIN_RAW}). Повторите.
               </div>
             )}
 
@@ -610,16 +688,35 @@ export default function ControlPanel({ showProjectorButton = false }) {
           </>
         ) : isCountingDown ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+                marginBottom: '0.5rem',
+              }}
+            >
               Приготовьтесь…
             </div>
-            <div style={{ fontSize: '5rem', fontWeight: 900, color: '#fbbf24', lineHeight: 1 }}>
+            <div
+              style={{
+                fontSize: '5rem',
+                fontWeight: 900,
+                color: '#fbbf24',
+                lineHeight: 1,
+              }}
+            >
               {countdown}
             </div>
           </>
         ) : isMeasuring ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+                marginBottom: '0.5rem',
+              }}
+            >
               Уровень сигнала
             </div>
             <div
@@ -635,14 +732,23 @@ export default function ControlPanel({ showProjectorButton = false }) {
                 style={{
                   height: '100%',
                   width: `${Math.max(0, Math.min(100, liveLevel))}%`,
-                  background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
+                  background:
+                    'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
                   transition: 'width 0.15s ease-out',
                 }}
               />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#94a3b8' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+              }}
+            >
               <span>
-                Уровень: <b style={{ color: '#fbbf24' }}>{formatDb(liveLevel)}</b>
+                Уровень:{' '}
+                <b style={{ color: '#fbbf24' }}>{formatDb(liveLevel)}</b>
               </span>
               <span>
                 Пик: <b style={{ color: '#a5b4fc' }}>{formatDb(peakLevel)}</b>
@@ -655,7 +761,13 @@ export default function ControlPanel({ showProjectorButton = false }) {
           </>
         ) : !calibrationDone ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#fca5a5', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#fca5a5',
+                marginBottom: '0.5rem',
+              }}
+            >
               Сначала пройдите калибровку по залу
             </div>
             <button
@@ -681,35 +793,44 @@ export default function ControlPanel({ showProjectorButton = false }) {
           </>
         ) : isCalculatingPhase ? (
           <>
-            <div style={{ fontSize: '0.95rem', color: '#a5b4fc', marginBottom: '0.5rem' }}>
-              Подсчитываем результат…
-            </div>
-            <button
-              onClick={showFinal}
+            <div
               style={{
-                ...startBtn,
-                background: '#8b5cf6',
+                fontSize: '0.95rem',
+                color: '#a5b4fc',
+                marginBottom: '0.5rem',
               }}
             >
+              Подсчитываем результат…
+            </div>
+            <button onClick={showFinal} style={resultsBtnStyle}>
               🏆 Показать результаты
             </button>
           </>
         ) : isFinalShown ? (
-          <div style={{ fontSize: '0.95rem', color: '#a5b4fc', padding: '0.75rem 0' }}>
+          <div
+            style={{
+              fontSize: '0.95rem',
+              color: '#a5b4fc',
+              padding: '0.75rem 0',
+            }}
+          >
             🏆 Результаты показаны на экране
           </div>
         ) : allVoted ? (
           <>
-            <div style={{ fontSize: '0.9rem', color: '#94a3b8', marginBottom: '0.5rem' }}>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                color: '#94a3b8',
+                marginBottom: '0.5rem',
+              }}
+            >
               Все участники измерены
             </div>
             <button
               onClick={showResults}
               disabled={busy}
-              style={{
-                ...startBtn,
-                background: '#8b5cf6',
-              }}
+              style={resultsBtnStyle}
             >
               📊 Вывести результаты
             </button>
@@ -934,7 +1055,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
                     <div
                       style={{
                         height: '100%',
-                        width: `${Math.max(0, Math.min(100, p.score || 0))}%`,
+                        width: `${Math.max(
+                          0,
+                          Math.min(100, p.score || 0)
+                        )}%`,
                         background:
                           'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
                       }}
@@ -986,7 +1110,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
         }}
       >
         <div style={label}>Длительность</div>
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
+        <div
+          style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}
+        >
           {[5, 7, 10].map((d) => (
             <button
               key={d}
@@ -1061,12 +1187,48 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
 /* ============ СТИЛИ ============ */
 
-const page = { padding: '1rem', maxWidth: '720px', margin: '0 auto', minHeight: '100vh' };
-const header = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' };
-const badge = { fontSize: '0.75rem', padding: '0.25rem 0.6rem', borderRadius: '999px', background: '#1e293b', color: '#94a3b8', border: '1px solid #334155' };
-const offlineBanner = { padding: '0.6rem 1rem', background: '#7f1d1d', color: 'white', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '0.9rem' };
-const label = { fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' };
-const measureBox = { padding: '1rem', background: '#1e293b', borderRadius: '0.75rem', border: '1px solid #334155', marginBottom: '1rem' };
+const page = {
+  padding: '1rem',
+  maxWidth: '720px',
+  margin: '0 auto',
+  minHeight: '100vh',
+};
+const header = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: '1rem',
+};
+const badge = {
+  fontSize: '0.75rem',
+  padding: '0.25rem 0.6rem',
+  borderRadius: '999px',
+  background: '#1e293b',
+  color: '#94a3b8',
+  border: '1px solid #334155',
+};
+const offlineBanner = {
+  padding: '0.6rem 1rem',
+  background: '#7f1d1d',
+  color: 'white',
+  borderRadius: '0.5rem',
+  marginBottom: '1rem',
+  fontSize: '0.9rem',
+};
+const label = {
+  fontSize: '0.8rem',
+  color: '#94a3b8',
+  textTransform: 'uppercase',
+  letterSpacing: '0.1em',
+  marginBottom: '0.5rem',
+};
+const measureBox = {
+  padding: '1rem',
+  background: '#1e293b',
+  borderRadius: '0.75rem',
+  border: '1px solid #334155',
+  marginBottom: '1rem',
+};
 
 const inputStyle = {
   flex: 1,
@@ -1079,11 +1241,86 @@ const inputStyle = {
   outline: 'none',
 };
 
-const addBtn = { padding: '0.75rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold' };
-const removeBtn = { padding: '0 0.75rem', background: '#7f1d1d', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' };
-const projectorBtn = { width: '100%', padding: '0.9rem', fontSize: '1rem', background: '#0ea5e9', color: 'white', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 'bold', marginBottom: '1rem' };
-const startBtn = { width: '100%', padding: '1.25rem', fontSize: '1.2rem', background: '#10b981', color: 'white', border: 'none', borderRadius: '0.75rem', fontWeight: 'bold' };
-const stopBtn = { width: '100%', padding: '1rem', marginTop: '0.75rem', fontSize: '1.1rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 'bold' };
-const primaryBtn = { flex: 1, padding: '0.75rem', background: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold', minWidth: '120px' };
-const secondaryBtn = { flex: 1, padding: '0.75rem', background: '#334155', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', minWidth: '120px' };
-const dangerBtn = { flex: 1, padding: '0.75rem', background: '#b91c1c', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold', minWidth: '120px' };
+const addBtn = {
+  padding: '0.75rem 1rem',
+  background: '#3b82f6',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.5rem',
+  cursor: 'pointer',
+  fontWeight: 'bold',
+};
+const removeBtn = {
+  padding: '0 0.75rem',
+  background: '#7f1d1d',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.5rem',
+  cursor: 'pointer',
+};
+const projectorBtn = {
+  width: '100%',
+  padding: '0.9rem',
+  fontSize: '1rem',
+  background: '#0ea5e9',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.75rem',
+  cursor: 'pointer',
+  fontWeight: 'bold',
+  marginBottom: '1rem',
+};
+const startBtn = {
+  width: '100%',
+  padding: '1.25rem',
+  fontSize: '1.2rem',
+  background: '#10b981',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.75rem',
+  fontWeight: 'bold',
+};
+const stopBtn = {
+  width: '100%',
+  padding: '1rem',
+  marginTop: '0.75rem',
+  fontSize: '1.1rem',
+  background: '#ef4444',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.75rem',
+  cursor: 'pointer',
+  fontWeight: 'bold',
+};
+const primaryBtn = {
+  flex: 1,
+  padding: '0.75rem',
+  background: '#8b5cf6',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.5rem',
+  cursor: 'pointer',
+  fontWeight: 'bold',
+  minWidth: '120px',
+};
+const secondaryBtn = {
+  flex: 1,
+  padding: '0.75rem',
+  background: '#334155',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.5rem',
+  cursor: 'pointer',
+  minWidth: '120px',
+};
+const dangerBtn = {
+  flex: 1,
+  padding: '0.75rem',
+  background: '#b91c1c',
+  color: 'white',
+  border: 'none',
+  borderRadius: '0.5rem',
+  cursor: 'pointer',
+  fontWeight: 'bold',
+  minWidth: '120px',
+};
