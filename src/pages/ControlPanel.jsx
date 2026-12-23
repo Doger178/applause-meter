@@ -112,7 +112,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
     try {
       meter = USE_FAKE_MIC
         ? createFakeAudioMeter(sensitivity)
-        : await createAudioMeter();
+        : await createAudioMeter(sensitivity);
     } catch (err) {
       startingRef.current = false;
       alert(
@@ -155,7 +155,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
       if (!meterRef.current) {
         meterRef.current = USE_FAKE_MIC
           ? createFakeAudioMeter(sensitivity)
-          : await createAudioMeter();
+          : await createAudioMeter(sensitivity);
       }
 
       peakRef.current = 0;
@@ -244,7 +244,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
     try {
       const meter = USE_FAKE_MIC
         ? createFakeAudioMeter(sensitivity)
-        : await createAudioMeter();
+        : await createAudioMeter(sensitivity);
       let peak = 0;
       const start = Date.now();
       await new Promise((resolve) => {
