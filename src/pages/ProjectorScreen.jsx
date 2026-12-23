@@ -680,6 +680,8 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
 
   const ringColor = levelColor(smoothLevel);
 
+  const clampedLevel = Math.max(0, Math.min(100, smoothLevel));
+
   const nameLen = active?.name?.length || 0;
   const nameFontSize =
     nameLen > 26
@@ -876,7 +878,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         })}
       </div>
 
-      {/* Полоса уровня: меняет размер, не обрезается */}
+      {/* Полоса уровня: градиент фиксирован, полоса ОБРЕЗАЕТСЯ по проценту */}
       <div
         style={{
           width: '80vw',
@@ -892,19 +894,18 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             borderRadius: '999px',
             border: '1px solid rgba(255,255,255,0.12)',
             position: 'relative',
+            overflow: 'hidden',
           }}
         >
           <div
             style={{
               position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: `${Math.max(0, Math.min(100, smoothLevel))}%`,
+              inset: 0,
               background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
               boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
-              borderRadius: '999px',
-              transition: 'width 0.12s linear',
+              clipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
+              WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
+              transition: 'clip-path 0.12s linear',
             }}
           />
         </div>
@@ -1345,6 +1346,8 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
   const R = 48;
   const C = 2 * Math.PI * R;
 
+  const clampedLevel = Math.max(0, Math.min(100, smoothLevel));
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -1466,7 +1469,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
         </div>
       </div>
 
-      {/* Полоса уровня калибровки: меняет размер, не обрезается */}
+      {/* Полоса уровня калибровки: градиент фиксирован, ОБРЕЗАЕТСЯ */}
       <div
         style={{
           width: '80vw',
@@ -1482,19 +1485,18 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
             borderRadius: '999px',
             border: '1px solid rgba(255,255,255,0.12)',
             position: 'relative',
+            overflow: 'hidden',
           }}
         >
           <div
             style={{
               position: 'absolute',
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: `${Math.max(0, Math.min(100, smoothLevel))}%`,
+              inset: 0,
               background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
               boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
-              borderRadius: '999px',
-              transition: 'width 0.12s linear',
+              clipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
+              WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
+              transition: 'clip-path 0.12s linear',
             }}
           />
         </div>
