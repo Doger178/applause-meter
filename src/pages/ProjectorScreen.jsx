@@ -1444,28 +1444,27 @@ function CalibResultScreen({ lastCalib }) {
         style={{ textAlign: 'center', width: '100%' }}
       >
         <motion.div
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
-          style={{ fontSize: '14vh', lineHeight: 1, marginBottom: '2vh' }}
-        >
-          ✅
-        </motion.div>
-
-        <h1
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: '7vh',
-            fontWeight: 900,
-            color: PALETTE.gold,
-            textShadow:
-              '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
-            lineHeight: 1.15,
-          }}
-        >
-          Спасибо, калибровка завершена успешно
-        </h1>
-
+  initial={{ scale: 0.4, opacity: 0 }}
+  animate={{ scale: 1, opacity: 1 }}
+  transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
+  style={{
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: '2vh',
+    lineHeight: 1,
+  }}
+>
+  <img
+    src="/images/galka.png"
+    alt="Калибровка завершена"
+    style={{
+      width: '19vh',
+      height: '19vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 0 30px rgba(74,222,128,0.55))',
+    }}
+  />
+</motion.div>
         <p
           style={{
             fontSize: '2.8vh',
