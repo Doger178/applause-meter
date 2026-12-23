@@ -8,7 +8,7 @@ const PALETTE = {
   bgTop: '#141b34',
   surface: 'rgba(255,255,255,0.06)',
   surfaceBorder: 'rgba(255,255,255,0.14)',
-  gold: '#ffd166',
+  gold: '#ffcc00',
   goldDark: '#f59e0b',
   coral: '#ff6b6b',
   violet: '#a78bfa',
@@ -173,7 +173,7 @@ function dynamicBg(level, phase) {
   if (phase !== 'measuring' && phase !== 'calib_measuring') {
     return `
       radial-gradient(ellipse at 50% -10%, rgba(99,102,241,0.28) 0%, transparent 55%),
-      radial-gradient(ellipse at 50% 110%, rgba(255,209,102,0.12) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 110%, rgba(255,204,0,0.12) 0%, transparent 55%),
       linear-gradient(180deg, ${PALETTE.bgDeep} 0%, ${PALETTE.bgMid} 55%, ${PALETTE.bgTop} 100%)
     `;
   }
@@ -182,7 +182,7 @@ function dynamicBg(level, phase) {
     radial-gradient(ellipse at 50% -10%, hsl(${260 - 120 * t}, 75%, ${
     22 + t * 12
   }%) 0%, transparent 55%),
-    radial-gradient(ellipse at 50% 110%, rgba(255,209,102,${
+    radial-gradient(ellipse at 50% 110%, rgba(255,204,0,${
       0.1 + t * 0.3
     }) 0%, transparent 55%),
     linear-gradient(180deg, ${PALETTE.bgDeep} 0%, ${PALETTE.bgMid} 55%, ${
@@ -312,7 +312,7 @@ function IdleScreen({ participants, active, calibrated }) {
                 lineHeight: 1.1,
                 color: PALETTE.gold,
                 textShadow:
-                  '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,209,102,0.35)',
+                  '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,204,0,0.35)',
                 paddingBottom: '0.2em',
               }}
             >
@@ -396,7 +396,7 @@ function IdleScreen({ participants, active, calibrated }) {
                     boxShadow: isVoted
                       ? `0 0 0 2px ${PALETTE.voted}33, 0 12px 40px ${PALETTE.voted}44, inset 0 1px 0 rgba(255,255,255,0.1)`
                       : isActive
-                      ? `0 0 0 2px ${PALETTE.gold}22, 0 12px 40px rgba(255,209,102,0.25), inset 0 1px 0 rgba(255,255,255,0.06)`
+                      ? `0 0 0 2px ${PALETTE.gold}22, 0 12px 40px rgba(255,204,0,0.25), inset 0 1px 0 rgba(255,255,255,0.06)`
                       : '0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)',
                     display: 'flex',
                     alignItems: 'center',
@@ -473,7 +473,7 @@ function CalculatingScreen({ participants }) {
               width: '12vh',
               height: '12vh',
               objectFit: 'contain',
-              filter: 'drop-shadow(0 0 26px rgba(255,209,102,0.55))',
+              filter: 'drop-shadow(0 0 26px rgba(255,204,0,0.55))',
             }}
           />
         </motion.div>
@@ -486,7 +486,7 @@ function CalculatingScreen({ participants }) {
             lineHeight: 1.1,
             color: PALETTE.gold,
             textShadow:
-              '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,209,102,0.35)',
+              '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,204,0,0.35)',
             paddingBottom: '0.2em',
           }}
         >
@@ -617,7 +617,7 @@ function CountdownScreen({ active }) {
           fontWeight: 900,
           color: PALETTE.gold,
           textShadow:
-            '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,209,102,0.4)',
+            '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,204,0,0.4)',
           margin: '0 auto 3vh',
           maxWidth: '90vw',
           textAlign: 'center',
@@ -828,7 +828,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
               fontWeight: 800,
               color: PALETTE.gold,
               textShadow:
-                '0 2px 0 rgba(0,0,0,0.35), 0 6px 20px rgba(255,209,102,0.4)',
+                '0 2px 0 rgba(0,0,0,0.35), 0 6px 20px rgba(255,204,0,0.4)',
               lineHeight: 1.08,
               maxWidth: '100%',
               textAlign: 'center',
@@ -860,7 +860,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
                 textShadow:
                   remaining <= 3
                     ? '0 2px 0 rgba(0,0,0,0.35), 0 0 50px rgba(255,107,107,0.7)'
-                    : '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,209,102,0.55)',
+                    : '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,204,0,0.55)',
               }}
             >
               {remaining}
@@ -987,7 +987,7 @@ function ResultScreen({ lastResult, participants }) {
           margin: '0 0 3vh',
           color: PALETTE.gold,
           textShadow:
-            '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,209,102,0.35)',
+            '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,204,0,0.35)',
           lineHeight: 1.05,
           maxWidth: '90%',
           wordBreak: 'break-word',
@@ -1120,7 +1120,7 @@ function FinalScreen({ sorted, winner }) {
               width: '8vh',
               height: '8vh',
               margin: '0 auto 0.25vh',
-              filter: 'drop-shadow(0 6px 18px rgba(255,209,102,0.45))',
+              filter: 'drop-shadow(0 6px 18px rgba(255,204,0,0.45))',
             }}
           >
             <img
@@ -1150,7 +1150,7 @@ function FinalScreen({ sorted, winner }) {
               fontWeight: 900,
               color: '#f8fafc',
               textShadow:
-                '0 3px 0 rgba(0,0,0,0.45), 0 8px 24px rgba(0,0,0,0.65), 0 16px 48px rgba(0,0,0,0.55), 0 0 60px rgba(255,209,102,0.25)',
+                '0 3px 0 rgba(0,0,0,0.45), 0 8px 24px rgba(0,0,0,0.65), 0 16px 48px rgba(0,0,0,0.55), 0 0 60px rgba(255,204,0,0.25)',
               lineHeight: 1.05,
             }}
           >
@@ -1188,10 +1188,10 @@ function FinalScreen({ sorted, winner }) {
                     padding: '0.5vh 20px',
                     borderRadius: '14px',
                     background: isWinner
-                      ? 'rgba(255,209,102,0.08)'
+                      ? 'rgba(255,204,0,0.08)'
                       : 'rgba(255,255,255,0.04)',
                     border: isWinner
-                      ? '1px solid rgba(255,209,102,0.35)'
+                      ? '1px solid rgba(255,204,0,0.35)'
                       : '1px solid rgba(255,255,255,0.08)',
                     animation: 'fadeInRow 0.5s ease-out both',
                     animationDelay: `${0.1 + i * 0.08}s`,
@@ -1324,7 +1324,7 @@ function CalibCountdownScreen() {
           color: PALETTE.gold,
           marginBottom: '3vh',
           textShadow:
-            '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,209,102,0.4)',
+            '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,204,0,0.4)',
         }}
       >
         Приготовьтесь шуметь!
@@ -1341,7 +1341,7 @@ function CalibCountdownScreen() {
           lineHeight: 1,
           color: PALETTE.gold,
           textShadow:
-            '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 80px rgba(255,209,102,0.5)',
+            '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 80px rgba(255,204,0,0.5)',
         }}
       >
         {count}
@@ -1434,7 +1434,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
             filter:
               remaining <= 3
                 ? 'drop-shadow(0 0 18px rgba(255,107,107,0.9))'
-                : 'drop-shadow(0 0 14px rgba(255,209,102,0.55))',
+                : 'drop-shadow(0 0 14px rgba(255,204,0,0.55))',
           }}
         >
           <circle
@@ -1484,7 +1484,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
               fontWeight: 800,
               color: PALETTE.gold,
               textShadow:
-                '0 2px 0 rgba(0,0,0,0.35), 0 6px 20px rgba(255,209,102,0.4)',
+                '0 2px 0 rgba(0,0,0,0.35), 0 6px 20px rgba(255,204,0,0.4)',
               textAlign: 'center',
               lineHeight: 1.05,
             }}
@@ -1507,7 +1507,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
                 textShadow:
                   remaining <= 3
                     ? '0 2px 0 rgba(0,0,0,0.35), 0 0 50px rgba(255,107,107,0.7)'
-                    : '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,209,102,0.55)',
+                    : '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,204,0,0.55)',
               }}
             >
               {remaining}
