@@ -3,7 +3,7 @@ import { useGameState } from '../hooks/useGameState.js';
 import { createAudioMeter } from '../utils/audioMeter.js';
 
 // === ВРЕМЕННАЯ ЭМУЛЯЦИЯ МИКРОФОНА (удалить перед продом) ===
-const USE_FAKE_MIC = true;
+const USE_FAKE_MIC = false;
 
 function createFakeAudioMeter(sensitivity = 1) {
   const startTime = Date.now();
