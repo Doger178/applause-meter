@@ -631,17 +631,25 @@ export default function ControlPanel({ showProjectorButton = false }) {
               Сначала пройдите калибровку по залу
             </div>
             <button
-              onClick={calibrateMic}
-              disabled={busy}
-              style={{
-                ...startBtn,
-                background: 'rgba(239,68,68,0.14)',
-                border: '2px solid #ef4444',
-                color: '#fecaca',
-              }}
-            >
-              🎚 Калибровка по залу ({CALIB_DURATION} сек)
-            </button>
+  onClick={calibrateMic}
+  disabled={busy}
+  style={{
+    ...startBtn,
+    background: 'rgba(239,68,68,0.14)',
+    border: '2px solid #ef4444',
+    color: '#fecaca',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.25rem',
+    lineHeight: 1.2,
+  }}
+>
+  <span>🎚 Калибровка по залу</span>
+  <span style={{ fontSize: '0.9em', opacity: 0.85 }}>
+    ({CALIB_DURATION} сек) · СТАРТ
+  </span>
+</button>
           </>
         ) : (
           <button
