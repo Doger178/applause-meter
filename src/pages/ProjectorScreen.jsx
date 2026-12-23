@@ -29,7 +29,7 @@ const glass = {
 };
 
 const CALIB_DURATION_DEFAULT = 7;
-const CALIB_MIN_RAW = 10;
+const CALIB_MIN_RAW = 2;
 
 const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
@@ -65,11 +65,7 @@ export default function ProjectorScreen() {
   const active = participants?.find((p) => p.id === activeParticipantId);
   const sorted = [...(participants || [])].sort((a, b) => b.score - a.score);
   const winner = sorted[0];
-
-  const isCalibPhase =
-    phase === 'calib_countdown' ||
-    phase === 'calib_measuring' ||
-    phase === 'calib_result';
+  const calibrated = Boolean(lastCalib?.ok);
 
   return (
     <div style={{ ...screen, background: dynamicBg(liveLevel, phase) }}>
@@ -103,7 +99,12 @@ export default function ProjectorScreen() {
       >
         <AnimatePresence mode="wait" initial={false}>
           {phase === 'idle' && (
-            <IdleScreen key="idle" participants={participants} active={active} />
+            <IdleScreen
+              key="idle"
+              participants={participants}
+              active={active}
+              calibrated={calibrated}
+            />
           )}
 
           {phase === 'countdown' && active && (
@@ -132,7 +133,6 @@ export default function ProjectorScreen() {
             <FinalScreen key="final" sorted={sorted} winner={winner} />
           )}
 
-          {/* Калибровка */}
           {phase === 'calib_countdown' && (
             <CalibCountdownScreen key="calib_countdown" />
           )}
@@ -173,7 +173,7 @@ function dynamicBg(level, phase) {
 
 /* ============ ЭКРАН ОЖИДАНИЯ ============ */
 
-function IdleScreen({ participants, active }) {
+function IdleScreen({ participants, active, calibrated }) {
   const list = participants || [];
 
   return (
@@ -216,7 +216,45 @@ function IdleScreen({ participants, active }) {
           👏
         </motion.div>
 
-        {active ? (
+        {!calibrated ? (
+          <>
+            <p
+              style={{
+                fontSize: '2.6vh',
+                color: PALETTE.coral,
+                letterSpacing: '0.3em',
+                textTransform: 'uppercase',
+                marginBottom: '1vh',
+                fontWeight: 700,
+              }}
+            >
+              Требуется калибровка
+            </p>
+            <h1
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '9vh',
+                fontWeight: 900,
+                lineHeight: 1.1,
+                color: PALETTE.coral,
+                textShadow:
+                  '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,107,107,0.35)',
+                paddingBottom: '0.2em',
+              }}
+            >
+              Микрофон не откалиброван
+            </h1>
+            <p
+              style={{
+                fontSize: '2.8vh',
+                color: PALETTE.textMain,
+                marginTop: '1.5vh',
+              }}
+            >
+              Ведущий настраивает микрофон под зал
+            </p>
+          </>
+        ) : active ? (
           <>
             <p
               style={{
@@ -1284,7 +1322,6 @@ function CalibResultScreen({ lastCalib }) {
             textShadow:
               '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
             lineHeight: 1.15,
-            whiteSpace: 'nowrap',
           }}
         >
           Спасибо, калибровка завершена успешно
