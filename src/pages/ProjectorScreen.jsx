@@ -475,18 +475,7 @@ function CalculatingScreen({ participants }) {
           />
         </motion.div>
 
-        <p
-          style={{
-            fontSize: '2.6vh',
-            color: PALETTE.violet,
-            letterSpacing: '0.3em',
-            textTransform: 'uppercase',
-            marginBottom: '1vh',
-            fontWeight: 600,
-          }}
-        >
-          Подсчёт
-        </p>
+        
         <h1
           style={{
             fontFamily: 'var(--font-display)',
@@ -904,7 +893,7 @@ function ResultScreen({ lastResult, participants }) {
           fontWeight: 600,
         }}
       >
-        Результат
+        Результат:
       </p>
 
       <h1
