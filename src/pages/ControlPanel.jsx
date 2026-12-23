@@ -80,7 +80,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
     setRoomReady(true);
   }, [loaded, state, initSession]);
 
-  // Остановить микрофон при размонтировании
   useEffect(() => {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
@@ -153,7 +152,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   async function actuallyStart() {
     try {
-      // Микрофон уже открыт в startMeasurement; на всякий случай fallback
       if (!meterRef.current) {
         meterRef.current = USE_FAKE_MIC
           ? createFakeAudioMeter(sensitivity)
@@ -180,7 +178,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
         if (!meterRef.current) return;
         const level = meterRef.current.getLevel();
 
-        // Гибрид: накапливаем сумму и количество для среднего
         sumRef.current += level;
         countRef.current += 1;
         if (level > peakRef.current) peakRef.current = level;
@@ -225,7 +222,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
     setIsMeasuring(false);
     setIsCountingDown(false);
 
-    // Гибридная метрика: пик + среднее
     const peak = peakRef.current;
     const avg = countRef.current > 0 ? sumRef.current / countRef.current : 0;
     const finalScore = Math.max(
@@ -326,8 +322,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   const sorted = [...(state.participants || [])].sort((a, b) => b.score - a.score);
-  const isResultsShown = state.phase === 'final' || state.phase === 'result';
-  const displayParticipants = isResultsShown ? sorted : (state.participants || []);
+
+  // Сортировка и нумерация участников включаются ТОЛЬКО после нажатия «Финал»
+  const isFinalShown = state.phase === 'final';
+  const displayParticipants = isFinalShown ? sorted : (state.participants || []);
 
   return (
     <div style={page}>
@@ -468,7 +466,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
                       }}
                     >
                       <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        {isResultsShown ? `#${idx + 1} ` : isActive && '▶ '}
+                        {isFinalShown ? `#${idx + 1} ` : isActive && '▶ '}
                         {p.name}
                         {isVoted && (
                           <span
