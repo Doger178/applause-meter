@@ -244,15 +244,7 @@ function IdleScreen({ participants, active, calibrated }) {
             >
               Микрофон не откалиброван
             </h1>
-            <p
-              style={{
-                fontSize: '2.8vh',
-                color: PALETTE.textMain,
-                marginTop: '1.5vh',
-              }}
-            >
-              Ведущий настраивает микрофон под зал
-            </p>
+            
           </>
         ) : active ? (
           <>
