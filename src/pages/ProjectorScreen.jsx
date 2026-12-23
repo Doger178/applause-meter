@@ -243,7 +243,7 @@ function IdleScreen({ participants, active, calibrated }) {
                 fontSize: '9vh',
                 fontWeight: 900,
                 lineHeight: 1.1,
-                color: PALETTE.coral,
+                color: PALETTE.white,
                 textShadow:
                   '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,107,107,0.35)',
                 paddingBottom: '0.2em',
