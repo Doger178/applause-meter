@@ -120,6 +120,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const isCalibrating = isCalibCountdown || isCalibMeasuring;
   const busy = isMeasuring || isCountingDown || isCalibrating;
 
+  const calibrationDone = Boolean(state.lastCalib?.ok);
+
   async function startMeasurement() {
     if (!state.participants?.length) {
       alert('Сначала добавьте хотя бы одного участника');
@@ -828,8 +830,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
         }}
       >
         <div style={label}>Длительность</div>
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
-          {[5, 10, 15].map((d) => (
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+          {[5, 7, 10].map((d) => (
             <button
               key={d}
               disabled={busy}
@@ -850,6 +852,26 @@ export default function ControlPanel({ showProjectorButton = false }) {
           ))}
         </div>
 
+        {/* Кнопка калибровки — сразу под длительностью */}
+        <button
+          onClick={calibrateMic}
+          disabled={busy}
+          style={{
+            ...secondaryBtn,
+            width: '100%',
+            marginBottom: '1.25rem',
+            border: calibrationDone
+              ? '2px solid #22c55e'
+              : '2px solid #ef4444',
+            background: calibrationDone
+              ? 'rgba(34,197,94,0.12)'
+              : 'rgba(239,68,68,0.10)',
+            color: calibrationDone ? '#bbf7d0' : '#fecaca',
+          }}
+        >
+          🎚 Калибровка по залу ({CALIB_DURATION} сек)
+        </button>
+
         <div style={label}>
           Чувствительность микрофона: <b style={{ color: '#a5b4fc' }}>{sensitivity.toFixed(1)}</b>
         </div>
@@ -863,14 +885,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
           onChange={(e) => updateState({ sensitivity: parseFloat(e.target.value) })}
           style={{ width: '100%' }}
         />
-
-        <button
-          onClick={calibrateMic}
-          disabled={busy}
-          style={{ ...secondaryBtn, width: '100%', marginTop: '0.5rem' }}
-        >
-          🎚 Калибровка по залу ({CALIB_DURATION} сек)
-        </button>
 
         <button
           onClick={testMic}
