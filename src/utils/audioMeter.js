@@ -18,24 +18,27 @@ export async function createAudioMeter(sensitivity = 1) {
   source.connect(analyser);
 
   const dataArray = new Uint8Array(analyser.fftSize);
-
-  // Базовое усиление (как было раньше). При sensitivity=1 результат совпадает со старым.
   const baseGain = 2.5;
-  const gain = baseGain * sensitivity;
+
+  // Сырое значение: без чувствительности и без обрезки на 100.
+  // Используется при калибровке, чтобы подобрать sensitivity.
+  function getRawValue() {
+    analyser.getByteTimeDomainData(dataArray);
+
+    let sumSquares = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+      const v = (dataArray[i] - 128) / 128;
+      sumSquares += v * v;
+    }
+
+    const rms = Math.sqrt(sumSquares / dataArray.length);
+    return rms * 100 * baseGain;
+  }
 
   return {
+    getRawValue,
     getLevel() {
-      analyser.getByteTimeDomainData(dataArray);
-
-      let sumSquares = 0;
-      for (let i = 0; i < dataArray.length; i++) {
-        const v = (dataArray[i] - 128) / 128;
-        sumSquares += v * v;
-      }
-
-      const rms = Math.sqrt(sumSquares / dataArray.length);
-      const value = rms * 100 * gain;
-
+      const value = getRawValue() * sensitivity;
       return Math.max(0, Math.min(100, Math.round(value)));
     },
     stop() {
