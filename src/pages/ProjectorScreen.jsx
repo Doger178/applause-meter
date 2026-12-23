@@ -203,24 +203,45 @@ function IdleScreen({ participants, active, calibrated }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: '45vh',
-          opacity: 0.05,
-          filter: 'blur(8px)',
           pointerEvents: 'none',
           zIndex: 0,
           overflow: 'hidden',
         }}
       >
-        👏
+        <img
+          src="/images/clap-neon.png"
+          alt=""
+          style={{
+            width: '45vh',
+            height: '45vh',
+            objectFit: 'contain',
+            opacity: 0.07,
+            filter: 'blur(6px)',
+          }}
+        />
       </div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
         <motion.div
           animate={{ scale: [1, 1.08, 1] }}
           transition={{ repeat: Infinity, duration: 3 }}
-          style={{ fontSize: '14vh', marginBottom: '2vh', lineHeight: 1 }}
+          style={{
+            marginBottom: '2vh',
+            lineHeight: 1,
+            display: 'flex',
+            justifyContent: 'center',
+          }}
         >
-          👏
+          <img
+            src="/images/clap-neon.png"
+            alt=""
+            style={{
+              width: '14vh',
+              height: '14vh',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 0 28px rgba(255,170,60,0.65))',
+            }}
+          />
         </motion.div>
 
         {!calibrated ? (
@@ -836,41 +857,6 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
           />
         </div>
       </div>
-
-      <div
-        style={{
-          marginTop: '2vh',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'baseline',
-          gap: '0.6vw',
-        }}
-      >
-        <span
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: '5vh',
-            fontWeight: 900,
-            lineHeight: 1,
-            color: PALETTE.gold,
-            textShadow:
-              '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,209,102,0.55)',
-          }}
-        >
-          {Math.round(smoothLevel)}
-        </span>
-        <span
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: '3vh',
-            fontWeight: 800,
-            color: PALETTE.gold,
-            opacity: 0.9,
-          }}
-        >
-          дБ
-        </span>
-      </div>
     </motion.div>
   );
 }
@@ -927,7 +913,7 @@ function ResultScreen({ lastResult, participants }) {
         <div
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '10vh',
+            fontSize: '6vh',
             fontWeight: 900,
             color: PALETTE.gold,
             textShadow:
@@ -969,7 +955,13 @@ function FinalScreen({ sorted, winner }) {
         exit={{ opacity: 0 }}
         style={{ textAlign: 'center', width: '100%', maxWidth: '1200px' }}
       >
-        <div style={{ fontSize: '9vh', marginBottom: '1.5vh', lineHeight: 1 }}>🏆</div>
+        <div style={{ width: '9vh', height: '9vh', margin: '0 auto 1.5vh' }}>
+          <img
+            src="/images/kybok.png"
+            alt=""
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+          />
+        </div>
         <h1
           style={{
             fontFamily: 'var(--font-display)',
@@ -1008,15 +1000,17 @@ function FinalScreen({ sorted, winner }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: '42vh',
-          lineHeight: 1,
-          opacity: 0.05,
-          filter: 'blur(6px)',
           pointerEvents: 'none',
           zIndex: 0,
         }}
       >
-        🏆
+        <div style={{ width: '42vh', height: '42vh', filter: 'blur(2px)' }}>
+          <img
+            src="/images/kybok.png"
+            alt=""
+            style={{ width: '100%', height: '100%', objectFit: 'contain', opacity: 0.06 }}
+          />
+        </div>
       </div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
@@ -1025,7 +1019,20 @@ function FinalScreen({ sorted, winner }) {
           animate={{ y: 0, opacity: 1 }}
           style={{ textAlign: 'center', marginBottom: '1.5vh' }}
         >
-          <div style={{ fontSize: '5.5vh', lineHeight: 1, marginBottom: '0.25vh' }}>🏆</div>
+          <div
+            style={{
+              width: '8vh',
+              height: '8vh',
+              margin: '0 auto 0.25vh',
+              filter: 'drop-shadow(0 6px 18px rgba(255,209,102,0.45))',
+            }}
+          >
+            <img
+              src="/images/kybok.png"
+              alt=""
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
+          </div>
           <p
             style={{
               fontSize: '2vh',
