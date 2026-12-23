@@ -529,10 +529,16 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const sorted = [...participants].sort((a, b) => b.score - a.score);
   const displayParticipants = isFinalShown ? sorted : participants;
 
-  const resultsBtnStyle = {
+  const calcBtnStyle = {
     ...startBtn,
     background: '#f59e0b',
     color: '#1e293b',
+  };
+
+  const showResultsBtnStyle = {
+    ...startBtn,
+    background: '#ef4444',
+    color: '#ffffff',
   };
 
   return (
@@ -802,7 +808,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
             >
               Подсчитываем результат…
             </div>
-            <button onClick={showFinal} style={resultsBtnStyle}>
+            <button onClick={showFinal} style={showResultsBtnStyle}>
               🏆 Показать результаты
             </button>
           </>
@@ -830,9 +836,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
             <button
               onClick={showResults}
               disabled={busy}
-              style={resultsBtnStyle}
+              style={calcBtnStyle}
             >
-              📊 Вывести результаты
+              📊 Экран подсчета
             </button>
           </>
         ) : (
