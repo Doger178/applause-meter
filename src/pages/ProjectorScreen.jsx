@@ -1257,9 +1257,53 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
 
 function CalibResultScreen({ lastCalib }) {
   const ok = lastCalib?.ok;
+
+  if (ok) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0 }}
+        style={{ textAlign: 'center', width: '100%' }}
+      >
+        <motion.div
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
+          style={{ fontSize: '14vh', lineHeight: 1, marginBottom: '2vh' }}
+        >
+          ✅
+        </motion.div>
+
+        <h1
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '7vh',
+            fontWeight: 900,
+            color: PALETTE.gold,
+            textShadow:
+              '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+            lineHeight: 1.15,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Спасибо, калибровка завершена успешно
+        </h1>
+
+        <p
+          style={{
+            fontSize: '2.8vh',
+            color: PALETTE.textMuted,
+            marginTop: '2vh',
+          }}
+        >
+          Можно начинать голосование
+        </p>
+      </motion.div>
+    );
+  }
+
   const rawPeak = lastCalib?.rawPeak ?? 0;
-  const newSens = lastCalib?.newSens;
-  const target = lastCalib?.target ?? 85;
 
   return (
     <motion.div
@@ -1280,74 +1324,25 @@ function CalibResultScreen({ lastCalib }) {
         Калибровка завершена
       </p>
 
-      {ok ? (
-        <>
-          <motion.h1
-            initial={{ scale: 0.6 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 100 }}
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '8vh',
-              fontWeight: 900,
-              color: PALETTE.gold,
-              marginTop: '2vh',
-              textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {formatDb(rawPeak)}
-          </motion.h1>
-          <p style={{ fontSize: '2.4vh', color: PALETTE.textMain, marginTop: '1vh' }}>
-            Пик сигнала зала
-          </p>
-
-          <div
-            style={{
-              display: 'inline-flex',
-              gap: '2vw',
-              marginTop: '3vh',
-              padding: '1.5vh 3vw',
-              borderRadius: '999px',
-              background: 'rgba(74,222,128,0.10)',
-              border: '1px solid rgba(74,222,128,0.35)',
-            }}
-          >
-            <span style={{ fontSize: '2.4vh', color: '#86efac' }}>
-              Чувствительность: <b>{newSens}</b>
-            </span>
-            <span style={{ fontSize: '2.4vh', color: PALETTE.textMuted }}>
-              Максимум зала ≈ <b style={{ color: PALETTE.gold }}>{target} дБ</b>
-            </span>
-          </div>
-
-          <p style={{ fontSize: '2vh', color: PALETTE.textMuted, marginTop: '3vh' }}>
-            Можно начинать голосование
-          </p>
-        </>
-      ) : (
-        <>
-          <div style={{ fontSize: '12vh', lineHeight: 1, marginTop: '2vh' }}>🤫</div>
-          <h1
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: '6vh',
-              fontWeight: 900,
-              color: PALETTE.coral,
-              marginTop: '1.5vh',
-              textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
-            }}
-          >
-            Зал слишком тихий
-          </h1>
-          <p style={{ fontSize: '2.4vh', color: PALETTE.textMain, marginTop: '2vh' }}>
-            Пик сигнала: {formatDb(rawPeak)} (нужно ≥ {CALIB_MIN_RAW})
-          </p>
-          <p style={{ fontSize: '2.2vh', color: PALETTE.textMuted, marginTop: '2vh' }}>
-            Попросите зал шуметь громче и повторите калибровку
-          </p>
-        </>
-      )}
+      <div style={{ fontSize: '12vh', lineHeight: 1, marginTop: '2vh' }}>🤫</div>
+      <h1
+        style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: '6vh',
+          fontWeight: 900,
+          color: PALETTE.coral,
+          marginTop: '1.5vh',
+          textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+        }}
+      >
+        Зал слишком тихий
+      </h1>
+      <p style={{ fontSize: '2.4vh', color: PALETTE.textMain, marginTop: '2vh' }}>
+        Пик сигнала: {formatDb(rawPeak)} (нужно ≥ {CALIB_MIN_RAW})
+      </p>
+      <p style={{ fontSize: '2.2vh', color: PALETTE.textMuted, marginTop: '2vh' }}>
+        Попросите зал шуметь громче и повторите калибровку
+      </p>
     </motion.div>
   );
 }
