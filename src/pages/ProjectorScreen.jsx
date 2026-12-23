@@ -716,6 +716,7 @@ function ResultScreen({ lastResult, participants }) {
               '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 60px rgba(255,209,102,0.35)',
             position: 'relative',
             zIndex: 2,
+            whiteSpace: 'nowrap',
           }}
         >
           {formatDb(lastResult.score)}
@@ -756,7 +757,7 @@ function FinalScreen({ sorted, winner }) {
   const first = winner || list[0] || null;
   const hasScores = first && (first.score || 0) > 0;
 
-  // Ограничиваем список топ-10, чтобы не уходил за экран
+  // Только топ-10, чтобы список не уходил за экран
   const topList = list.slice(0, 10);
 
   if (!first || !hasScores) {
@@ -858,6 +859,7 @@ function FinalScreen({ sorted, winner }) {
               fontWeight: 900,
               color: PALETTE.gold,
               textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+              whiteSpace: 'nowrap',
             }}
           >
             {formatDb(first.score)}
@@ -892,20 +894,22 @@ function FinalScreen({ sorted, winner }) {
                 >
                   <span
                     style={{
-                      width: '40px',
+                      width: 'clamp(28px, 4vh, 56px)',
                       flexShrink: 0,
                       color: isWinner ? PALETTE.gold : PALETTE.textMuted,
-                      fontSize: '2.2vh',
+                      fontSize: 'clamp(14px, 2.2vh, 26px)',
                       fontWeight: isWinner ? 700 : 400,
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     #{i + 1}
                   </span>
+
                   <span
                     style={{
                       width: 'clamp(140px, 22%, 280px)',
                       flexShrink: 0,
-                      fontSize: '2.4vh',
+                      fontSize: 'clamp(14px, 2.4vh, 28px)',
                       fontWeight: 600,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -914,11 +918,12 @@ function FinalScreen({ sorted, winner }) {
                   >
                     {r.name}
                   </span>
+
                   <div
                     style={{
                       flex: '1 1 200px',
                       minWidth: '120px',
-                      height: '2.8vh',
+                      height: 'clamp(14px, 2.8vh, 34px)',
                       background: 'rgba(255,255,255,0.06)',
                       borderRadius: '999px',
                       overflow: 'hidden',
@@ -935,14 +940,16 @@ function FinalScreen({ sorted, winner }) {
                       }}
                     />
                   </div>
+
                   <span
                     style={{
-                      width: '80px',
+                      width: 'clamp(64px, 9vh, 130px)',
                       flexShrink: 0,
                       textAlign: 'right',
-                      fontSize: '2.4vh',
+                      fontSize: 'clamp(14px, 2.4vh, 28px)',
                       fontWeight: 'bold',
                       color: PALETTE.gold,
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {formatDb(r.score)}
