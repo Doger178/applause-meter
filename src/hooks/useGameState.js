@@ -2,29 +2,30 @@ import { useEffect, useState, useCallback } from 'react';
 import { ref, onValue, update, set } from 'firebase/database';
 import { db } from '../firebase.js';
 
-export function useGameState(sessionId) {
+const ROOM = 'default';
+
+export function useGameState() {
   const [state, setState] = useState(null);
+  const [loaded, setLoaded] = useState(false);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    if (!sessionId) return;
-    const r = ref(db, `sessions/${sessionId}`);
+    const r = ref(db, `sessions/${ROOM}`);
     const unsub = onValue(r, (snap) => {
       setState(snap.val());
+      setLoaded(true);
       setConnected(true);
     });
     return () => unsub();
-  }, [sessionId]);
+  }, []);
 
   const updateState = useCallback((partial) => {
-    if (!sessionId) return Promise.resolve();
-    return update(ref(db, `sessions/${sessionId}`), partial);
-  }, [sessionId]);
+    return update(ref(db, `sessions/${ROOM}`), partial);
+  }, []);
 
   const initSession = useCallback((initial) => {
-    if (!sessionId) return Promise.resolve();
-    return set(ref(db, `sessions/${sessionId}`), initial);
-  }, [sessionId]);
+    return set(ref(db, `sessions/${ROOM}`), initial);
+  }, []);
 
-  return { state, connected, updateState, initSession };
+  return { state, loaded, connected, updateState, initSession };
 }

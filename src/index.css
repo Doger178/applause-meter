@@ -1,4 +1,78 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body, #root { min-height: 100%; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-body { background: #0f172a; color: #e2e8f0; }
-button { font-family: inherit; }
+:root {
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --bg-deep: #05070f;
+  --bg-mid: #0b1020;
+  --bg-top: #141b34;
+
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+
+  --gold: #ffd166;
+  --gold-dark: #f59e0b;
+  --coral: #ff6b6b;
+  --violet: #a78bfa;
+  --cyan: #22d3ee;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-deep);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+.display-number,
+.timer,
+.score {
+  font-family: var(--font-display);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--violet);
+  color: #fff;
+}
+
+/* Анимация появления строк рейтинга на финальном экране */
+@keyframes fadeInRow {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
