@@ -1059,27 +1059,29 @@ function FinalScreen({ sorted, winner }) {
                   </span>
 
                   <div
-                    style={{
-                      flex: '1 1 200px',
-                      minWidth: '120px',
-                      height: 'clamp(14px, 2.8vh, 34px)',
-                      background: 'rgba(255,255,255,0.06)',
-                      borderRadius: '999px',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${barWidth}%`,
-                        background:
-                          'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
-                        opacity: 0.85,
-                        transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.25 + i * 0.08}s`,
-                      }}
-                    />
-                  </div>
-
+  style={{
+    flex: '1 1 200px',
+    minWidth: '120px',
+    height: 'clamp(14px, 2.8vh, 34px)',
+    background: 'rgba(255,255,255,0.06)',
+    borderRadius: '999px',
+    overflow: 'hidden',
+    position: 'relative',
+  }}
+>
+  <div
+    style={{
+      position: 'absolute',
+      inset: 0,
+      background:
+        'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
+      opacity: 0.85,
+      clipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
+      WebkitClipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
+      transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.25 + i * 0.08}s`,
+    }}
+  />
+</div>
                   <span
                     style={{
                       width: 'clamp(64px, 9vh, 130px)',
