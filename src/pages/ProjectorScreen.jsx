@@ -107,6 +107,13 @@ export default function ProjectorScreen() {
             />
           )}
 
+          {phase === 'calculating' && (
+            <CalculatingScreen
+              key="calculating"
+              participants={participants}
+            />
+          )}
+
           {phase === 'countdown' && active && (
             <CountdownScreen key="countdown" active={active} />
           )}
@@ -189,53 +196,32 @@ function IdleScreen({ participants, active, calibrated }) {
       }}
     >
       <div
-  aria-hidden
-  style={{
-    position: 'absolute',
-    inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    pointerEvents: 'none',
-    zIndex: 0,
-    overflow: 'hidden',
-  }}
->
-  <img
-    src="/images/clap-neon.png"
-    alt=""
-    style={{
-      width: '58vh',
-      height: '58vh',
-      objectFit: 'contain',
-      opacity: 0.07,
-      filter: 'blur(6px)',
-    }}
-  />
-</div>
+        aria-hidden
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '45vh',
+          opacity: 0.05,
+          filter: 'blur(8px)',
+          pointerEvents: 'none',
+          zIndex: 0,
+          overflow: 'hidden',
+        }}
+      >
+        👏
+      </div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
-       <motion.div
-  animate={{ scale: [1, 1.08, 1] }}
-  transition={{ repeat: Infinity, duration: 3 }}
-  style={{
-    marginBottom: '2vh',
-    lineHeight: 1,
-    display: 'flex',
-    justifyContent: 'center',
-  }}
->
-  <img
-    src="/images/clap-neon.png"
-    alt=""
-    style={{
-      width: '18vh',
-      height: '18vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 0 28px rgba(255,170,60,0.65))',
-    }}
-  />
-</motion.div>
+        <motion.div
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ repeat: Infinity, duration: 3 }}
+          style={{ fontSize: '14vh', marginBottom: '2vh', lineHeight: 1 }}
+        >
+          👏
+        </motion.div>
 
         {!calibrated ? (
           <>
@@ -265,7 +251,15 @@ function IdleScreen({ participants, active, calibrated }) {
             >
               Микрофон не откалиброван
             </h1>
-            
+            <p
+              style={{
+                fontSize: '2.8vh',
+                color: PALETTE.textMain,
+                marginTop: '1.5vh',
+              }}
+            >
+              Ведущий настраивает микрофон под зал
+            </p>
           </>
         ) : active ? (
           <>
@@ -378,6 +372,136 @@ function IdleScreen({ participants, active, calibrated }) {
                       ? `0 0 0 2px ${PALETTE.voted}33, 0 12px 40px ${PALETTE.voted}44, inset 0 1px 0 rgba(255,255,255,0.1)`
                       : isActive
                       ? `0 0 0 2px ${PALETTE.gold}22, 0 12px 40px rgba(255,209,102,0.25), inset 0 1px 0 rgba(255,255,255,0.06)`
+                      : '0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '1vh',
+                  }}
+                >
+                  {isVoted && (
+                    <span
+                      style={{
+                        width: '2.4vh',
+                        height: '2.4vh',
+                        borderRadius: '50%',
+                        background: PALETTE.voted,
+                        color: '#fff',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '1.4vh',
+                        fontWeight: 900,
+                      }}
+                    >
+                      ✓
+                    </span>
+                  )}
+                  <span>{p.name}</span>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+/* ============ ЭКРАН ПОДСЧЁТА РЕЗУЛЬТАТОВ ============ */
+
+function CalculatingScreen({ participants }) {
+  const list = participants || [];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      style={{
+        textAlign: 'center',
+        width: '100%',
+        position: 'relative',
+      }}
+    >
+      <div style={{ position: 'relative', zIndex: 1 }}>
+        <motion.div
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ repeat: Infinity, duration: 2.5 }}
+          style={{ fontSize: '12vh', marginBottom: '1.5vh', lineHeight: 1 }}
+        >
+          📊
+        </motion.div>
+
+        <p
+          style={{
+            fontSize: '2.6vh',
+            color: PALETTE.violet,
+            letterSpacing: '0.3em',
+            textTransform: 'uppercase',
+            marginBottom: '1vh',
+            fontWeight: 600,
+          }}
+        >
+          Подсчёт
+        </p>
+        <h1
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '8vh',
+            fontWeight: 900,
+            lineHeight: 1.1,
+            color: PALETTE.gold,
+            textShadow:
+              '0 2px 0 rgba(0,0,0,0.35), 0 8px 24px rgba(255,209,102,0.35)',
+            paddingBottom: '0.2em',
+          }}
+        >
+          Подсчитываем результат
+        </h1>
+        <p
+          style={{
+            fontSize: '2.8vh',
+            color: PALETTE.textMain,
+            marginTop: '1.5vh',
+          }}
+        >
+          Пожалуйста, подождите…
+        </p>
+
+        {list.length > 0 && (
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '1.2vw',
+              marginTop: '4vh',
+              maxWidth: '78vw',
+              marginLeft: 'auto',
+              marginRight: 'auto',
+            }}
+          >
+            {list.map((p, i) => {
+              const isVoted = (p.score || 0) > 0;
+
+              return (
+                <motion.div
+                  key={p.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.06 }}
+                  style={{
+                    ...glass,
+                    borderRadius: '999px',
+                    padding: '1.4vh 2.5vh',
+                    fontSize: '2.4vh',
+                    fontWeight: isVoted ? 800 : 600,
+                    color: isVoted ? PALETTE.textMain : PALETTE.textMuted,
+                    border: isVoted
+                      ? `1px solid ${PALETTE.voted}`
+                      : '1px solid rgba(255,255,255,0.14)',
+                    boxShadow: isVoted
+                      ? `0 0 0 2px ${PALETTE.voted}33, 0 12px 40px ${PALETTE.voted}44, inset 0 1px 0 rgba(255,255,255,0.1)`
                       : '0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)',
                     display: 'flex',
                     alignItems: 'center',
@@ -649,40 +773,6 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         </div>
       </div>
 
-     <div
-  style={{
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '1.2vw',
-    marginTop: '2vh',
-  }}
->
-  <img
-    src="/images/clap-neon.png"
-    alt=""
-    style={{
-      width: '6vh',
-      height: '6vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 0 18px rgba(255,170,60,0.7))',
-    }}
-  />
-  <span style={{ fontSize: '2.6vh', color: PALETTE.textMain }}>
-    Жмём громче!
-  </span>
-  <img
-    src="/images/clap-neon.png"
-    alt=""
-    style={{
-      width: '6vh',
-      height: '6vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 0 18px rgba(255,170,60,0.7))',
-    }}
-  />
-</div>
-
       <div
         style={{
           display: 'flex',
@@ -749,16 +839,36 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
 
       <div
         style={{
+          marginTop: '2vh',
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'baseline',
-          gap: '2vw',
-          fontSize: '2.8vh',
-          color: PALETTE.textMain,
+          gap: '0.6vw',
         }}
       >
-        <span>
-          Уровень: <b style={{ color: PALETTE.gold }}>{formatDb(smoothLevel)}</b>
+        <span
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '5vh',
+            fontWeight: 900,
+            lineHeight: 1,
+            color: PALETTE.gold,
+            textShadow:
+              '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,209,102,0.55)',
+          }}
+        >
+          {Math.round(smoothLevel)}
+        </span>
+        <span
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: '3vh',
+            fontWeight: 800,
+            color: PALETTE.gold,
+            opacity: 0.9,
+          }}
+        >
+          дБ
         </span>
       </div>
     </motion.div>
@@ -802,51 +912,43 @@ function ResultScreen({ lastResult, participants }) {
         {participant?.name || '—'}
       </h1>
 
-      <div style={{ position: 'relative', display: 'inline-block' }}>
-        <motion.div
-          initial={{ scale: 0, rotate: -10 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 100, delay: 0.15 }}
+      <motion.div
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 120 }}
+        style={{
+          marginTop: '2vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '2vh',
+        }}
+      >
+        <div
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '22vh',
+            fontSize: '10vh',
             fontWeight: 900,
-            lineHeight: 1,
             color: PALETTE.gold,
             textShadow:
               '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 60px rgba(255,209,102,0.35)',
-            position: 'relative',
-            zIndex: 2,
-            whiteSpace: 'nowrap',
+            lineHeight: 1,
           }}
         >
-          {formatDb(lastResult.score)}
-        </motion.div>
+          ГОТОВО
+        </div>
 
-        {[...Array(12)].map((_, i) => (
-          <motion.span
-            key={i}
-            initial={{ scale: 0, opacity: 0.9, x: 0, y: 0 }}
-            animate={{
-              scale: [1, 0.4],
-              opacity: [1, 0],
-              x: Math.cos((i / 12) * Math.PI * 2) * 200,
-              y: Math.sin((i / 12) * Math.PI * 2) * 200,
-            }}
-            transition={{ duration: 1.2, delay: 0.2 + i * 0.02 }}
-            style={{
-              position: 'absolute',
-              top: '50%',
-              left: '50%',
-              width: '10px',
-              height: '10px',
-              borderRadius: '50%',
-              background: i % 2 ? PALETTE.gold : PALETTE.coral,
-              boxShadow: '0 0 14px currentColor',
-            }}
-          />
-        ))}
-      </div>
+        <img
+          src="/images/galka.png"
+          alt="Готово"
+          style={{
+            width: '20vh',
+            height: '20vh',
+            objectFit: 'contain',
+            filter: 'drop-shadow(0 0 30px rgba(74,222,128,0.55))',
+          }}
+        />
+      </motion.div>
     </motion.div>
   );
 }
@@ -867,24 +969,7 @@ function FinalScreen({ sorted, winner }) {
         exit={{ opacity: 0 }}
         style={{ textAlign: 'center', width: '100%', maxWidth: '1200px' }}
       >
-        <div
-  style={{
-    display: 'flex',
-    justifyContent: 'center',
-    marginBottom: '1.5vh',
-  }}
->
-  <img
-    src="/images/kybok.png"
-    alt=""
-    style={{
-      width: '9vh',
-      height: '9vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 6px 24px rgba(255,209,102,0.45))',
-    }}
-  />
-</div>
+        <div style={{ fontSize: '9vh', marginBottom: '1.5vh', lineHeight: 1 }}>🏆</div>
         <h1
           style={{
             fontFamily: 'var(--font-display)',
@@ -916,29 +1001,23 @@ function FinalScreen({ sorted, winner }) {
       }}
     >
       <div
-  aria-hidden
-  style={{
-    position: 'absolute',
-    inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    pointerEvents: 'none',
-    zIndex: 0,
-  }}
->
-  <img
-    src="/images/kybok.png"
-    alt=""
-    style={{
-      width: '42vh',
-      height: '42vh',
-      objectFit: 'contain',
-      opacity: 0.06,
-      filter: 'blur(4px)',
-    }}
-  />
-</div>
+        aria-hidden
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '42vh',
+          lineHeight: 1,
+          opacity: 0.05,
+          filter: 'blur(6px)',
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      >
+        🏆
+      </div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
         <motion.div
@@ -946,24 +1025,7 @@ function FinalScreen({ sorted, winner }) {
           animate={{ y: 0, opacity: 1 }}
           style={{ textAlign: 'center', marginBottom: '1.5vh' }}
         >
-          <div
-  style={{
-    display: 'flex',
-    justifyContent: 'center',
-    marginBottom: '0.5vh',
-  }}
->
-  <img
-    src="/images/kybok.png"
-    alt=""
-    style={{
-      width: '10vh',
-      height: '10vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 6px 24px rgba(255,209,102,0.55))',
-    }}
-  />
-</div>
+          <div style={{ fontSize: '5.5vh', lineHeight: 1, marginBottom: '0.25vh' }}>🏆</div>
           <p
             style={{
               fontSize: '2vh',
@@ -1059,29 +1121,30 @@ function FinalScreen({ sorted, winner }) {
                   </span>
 
                   <div
-  style={{
-    flex: '1 1 200px',
-    minWidth: '120px',
-    height: 'clamp(14px, 2.8vh, 34px)',
-    background: 'rgba(255,255,255,0.06)',
-    borderRadius: '999px',
-    overflow: 'hidden',
-    position: 'relative',
-  }}
->
-  <div
-    style={{
-      position: 'absolute',
-      inset: 0,
-      background:
-        'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
-      opacity: 0.85,
-      clipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
-      WebkitClipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
-      transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.25 + i * 0.08}s`,
-    }}
-  />
-</div>
+                    style={{
+                      flex: '1 1 200px',
+                      minWidth: '120px',
+                      height: 'clamp(14px, 2.8vh, 34px)',
+                      background: 'rgba(255,255,255,0.06)',
+                      borderRadius: '999px',
+                      overflow: 'hidden',
+                      position: 'relative',
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background:
+                          'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
+                        opacity: 0.85,
+                        clipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
+                        WebkitClipPath: `inset(0 ${100 - barWidth}% 0 0 round 999px)`,
+                        transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.25 + i * 0.08}s`,
+                      }}
+                    />
+                  </div>
+
                   <span
                     style={{
                       width: 'clamp(64px, 9vh, 130px)',
@@ -1384,26 +1447,13 @@ function CalibResultScreen({ lastCalib }) {
         style={{ textAlign: 'center', width: '100%' }}
       >
         <motion.div
-  initial={{ scale: 0.4, opacity: 0 }}
-  animate={{ scale: 1, opacity: 1 }}
-  transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
-  style={{
-    display: 'flex',
-    justifyContent: 'center',
-    marginBottom: '2vh',
-  }}
->
-  <img
-    src="/images/galka.png"
-    alt=""
-    style={{
-      width: '20vh',
-      height: '20vh',
-      objectFit: 'contain',
-      filter: 'drop-shadow(0 0 32px rgba(255,170,60,0.75))',
-    }}
-  />
-</motion.div>
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
+          style={{ fontSize: '14vh', lineHeight: 1, marginBottom: '2vh' }}
+        >
+          ✅
+        </motion.div>
 
         <h1
           style={{
