@@ -1395,8 +1395,8 @@ function CalibResultScreen({ lastCalib }) {
     src="/images/galka.png"
     alt=""
     style={{
-      width: '16vh',
-      height: '16vh',
+      width: '20vh',
+      height: '20vh',
       objectFit: 'contain',
       filter: 'drop-shadow(0 0 32px rgba(255,170,60,0.75))',
     }}
