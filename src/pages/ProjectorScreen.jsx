@@ -957,8 +957,8 @@ function FinalScreen({ sorted, winner }) {
     src="/images/kybok.png"
     alt=""
     style={{
-      width: '6.5vh',
-      height: '6.5vh',
+      width: '10vh',
+      height: '10vh',
       objectFit: 'contain',
       filter: 'drop-shadow(0 6px 24px rgba(255,209,102,0.55))',
     }}
