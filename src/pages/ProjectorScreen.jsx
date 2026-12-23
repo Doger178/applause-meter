@@ -28,6 +28,9 @@ const glass = {
   borderRadius: '24px',
 };
 
+const CALIB_DURATION_DEFAULT = 7;
+const CALIB_MIN_RAW = 10;
+
 const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
 export default function ProjectorScreen() {
@@ -48,18 +51,25 @@ export default function ProjectorScreen() {
   }
 
   const {
-    phase,
+    phase = 'idle',
     participants,
     activeParticipantId,
     durationSec,
-    liveLevel,
+    liveLevel = 0,
     lastResult,
     startedAt,
+    calibDurationSec,
+    lastCalib,
   } = state;
 
   const active = participants?.find((p) => p.id === activeParticipantId);
   const sorted = [...(participants || [])].sort((a, b) => b.score - a.score);
   const winner = sorted[0];
+
+  const isCalibPhase =
+    phase === 'calib_countdown' ||
+    phase === 'calib_measuring' ||
+    phase === 'calib_result';
 
   return (
     <div style={{ ...screen, background: dynamicBg(liveLevel, phase) }}>
@@ -121,6 +131,22 @@ export default function ProjectorScreen() {
           {phase === 'final' && (
             <FinalScreen key="final" sorted={sorted} winner={winner} />
           )}
+
+          {/* Калибровка */}
+          {phase === 'calib_countdown' && (
+            <CalibCountdownScreen key="calib_countdown" />
+          )}
+          {phase === 'calib_measuring' && (
+            <CalibMeasuringScreen
+              key="calib_measuring"
+              durationSec={calibDurationSec || CALIB_DURATION_DEFAULT}
+              liveLevel={liveLevel}
+              startedAt={startedAt}
+            />
+          )}
+          {phase === 'calib_result' && lastCalib && (
+            <CalibResultScreen key="calib_result" lastCalib={lastCalib} />
+          )}
         </AnimatePresence>
       </div>
     </div>
@@ -130,7 +156,7 @@ export default function ProjectorScreen() {
 /* ============ ФОН ============ */
 
 function dynamicBg(level, phase) {
-  if (phase !== 'measuring') {
+  if (phase !== 'measuring' && phase !== 'calib_measuring') {
     return `
       radial-gradient(ellipse at 50% -10%, rgba(99,102,241,0.28) 0%, transparent 55%),
       radial-gradient(ellipse at 50% 110%, rgba(255,209,102,0.12) 0%, transparent 55%),
@@ -756,8 +782,6 @@ function FinalScreen({ sorted, winner }) {
   const list = Array.isArray(sorted) ? sorted : [];
   const first = winner || list[0] || null;
   const hasScores = first && (first.score || 0) > 0;
-
-  // Только топ-10, чтобы список не уходил за экран
   const topList = list.slice(0, 10);
 
   if (!first || !hasScores) {
@@ -960,6 +984,370 @@ function FinalScreen({ sorted, winner }) {
           </div>
         )}
       </div>
+    </motion.div>
+  );
+}
+
+/* ============ КАЛИБРОВКА: ОТСЧЁТ ============ */
+
+function CalibCountdownScreen() {
+  const [count, setCount] = useState(3);
+
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setCount((c) => (c > 1 ? c - 1 : c));
+    }, 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      style={{ textAlign: 'center', width: '100%', position: 'relative' }}
+    >
+      <p
+        style={{
+          fontSize: '3vh',
+          color: PALETTE.violet,
+          letterSpacing: '0.3em',
+          textTransform: 'uppercase',
+          marginBottom: '2vh',
+          fontWeight: 600,
+        }}
+      >
+        Калибровка по залу
+      </p>
+      <h1
+        style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: '6vh',
+          fontWeight: 900,
+          color: PALETTE.gold,
+          marginBottom: '3vh',
+          textShadow: '0 2px 0 rgba(0,0,0,0.35), 0 8px 30px rgba(255,209,102,0.4)',
+        }}
+      >
+        Приготовьтесь шуметь!
+      </h1>
+      <motion.div
+        key={count}
+        initial={{ scale: 0.4, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 200 }}
+        style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: '28vh',
+          fontWeight: 900,
+          lineHeight: 1,
+          color: PALETTE.gold,
+          textShadow:
+            '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 80px rgba(255,209,102,0.5)',
+        }}
+      >
+        {count}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/* ============ КАЛИБРОВКА: ЗАМЕР ============ */
+
+function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
+  const [now, setNow] = useState(Date.now());
+  const smoothRef = useRef(liveLevel);
+  const [smoothLevel, setSmoothLevel] = useState(liveLevel);
+
+  useEffect(() => {
+    let raf;
+    const tick = () => {
+      smoothRef.current = smoothRef.current * 0.85 + liveLevel * 0.15;
+      setSmoothLevel(Math.round(smoothRef.current));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [liveLevel]);
+
+  useEffect(() => {
+    const iv = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(iv);
+  }, []);
+
+  const elapsed = startedAt ? (now - startedAt) / 1000 : 0;
+  const remaining = Math.max(0, Math.ceil(durationSec - elapsed));
+  const progress = startedAt
+    ? Math.min(1, Math.max(0, elapsed / durationSec))
+    : 0;
+
+  const R = 48;
+  const C = 2 * Math.PI * R;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0 }}
+      style={{ textAlign: 'center', width: '100%' }}
+    >
+      <p
+        style={{
+          fontSize: '2.6vh',
+          color: PALETTE.violet,
+          letterSpacing: '0.3em',
+          textTransform: 'uppercase',
+          marginBottom: '1vh',
+          fontWeight: 600,
+        }}
+      >
+        Калибровка
+      </p>
+
+      <div
+        style={{
+          position: 'relative',
+          width: '52vh',
+          height: '52vh',
+          margin: '0 auto',
+        }}
+      >
+        <svg
+          viewBox="0 0 120 120"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            transform: 'rotate(-90deg)',
+            filter:
+              remaining <= 3
+                ? 'drop-shadow(0 0 18px rgba(255,107,107,0.9))'
+                : 'drop-shadow(0 0 14px rgba(255,209,102,0.55))',
+          }}
+        >
+          <circle
+            cx="60"
+            cy="60"
+            r={R}
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="4"
+            fill="none"
+          />
+          <motion.circle
+            cx="60"
+            cy="60"
+            r={R}
+            stroke={remaining <= 3 ? PALETTE.coral : 'url(#calibRing)'}
+            strokeWidth="4"
+            fill="none"
+            strokeDasharray={C}
+            strokeDashoffset={C * (1 - progress)}
+            strokeLinecap="round"
+          />
+          <defs>
+            <linearGradient id="calibRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={PALETTE.gold} />
+              <stop offset="55%" stopColor={PALETTE.goldDark} />
+              <stop offset="100%" stopColor={PALETTE.coral} />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            gap: '1vh',
+            padding: '0 12%',
+          }}
+        >
+          <h1
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '4vh',
+              fontWeight: 800,
+              color: PALETTE.gold,
+              textShadow:
+                '0 2px 0 rgba(0,0,0,0.35), 0 6px 20px rgba(255,209,102,0.4)',
+              textAlign: 'center',
+              lineHeight: 1.05,
+            }}
+          >
+            Шумите громче!
+          </h1>
+
+          {startedAt && remaining > 0 && (
+            <motion.div
+              key={remaining}
+              initial={{ scale: 1.25, opacity: 0.6 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '12vh',
+                fontWeight: 900,
+                lineHeight: 1,
+                color: remaining <= 3 ? PALETTE.coral : PALETTE.gold,
+                textShadow:
+                  remaining <= 3
+                    ? '0 2px 0 rgba(0,0,0,0.35), 0 0 50px rgba(255,107,107,0.7)'
+                    : '0 2px 0 rgba(0,0,0,0.35), 0 0 40px rgba(255,209,102,0.55)',
+              }}
+            >
+              {remaining}
+            </motion.div>
+          )}
+        </div>
+      </div>
+
+      <div
+        style={{
+          width: '80vw',
+          maxWidth: '1600px',
+          margin: '3vh auto 1vh',
+          position: 'relative',
+        }}
+      >
+        <div
+          style={{
+            height: '8vh',
+            background: 'rgba(255,255,255,0.08)',
+            borderRadius: '999px',
+            overflow: 'hidden',
+            border: '1px solid rgba(255,255,255,0.12)',
+          }}
+        >
+          <motion.div
+            animate={{ width: `${smoothLevel}%` }}
+            transition={{ duration: 0.08, ease: 'easeOut' }}
+            style={{
+              height: '100%',
+              background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
+              boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
+              borderRadius: '999px',
+            }}
+          />
+        </div>
+      </div>
+
+      <p
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'baseline',
+          gap: '2vw',
+          fontSize: '2.8vh',
+          color: PALETTE.textMain,
+        }}
+      >
+        <span>
+          Уровень: <b style={{ color: PALETTE.gold }}>{formatDb(smoothLevel)}</b>
+        </span>
+      </p>
+    </motion.div>
+  );
+}
+
+/* ============ КАЛИБРОВКА: РЕЗУЛЬТАТ ============ */
+
+function CalibResultScreen({ lastCalib }) {
+  const ok = lastCalib?.ok;
+  const rawPeak = lastCalib?.rawPeak ?? 0;
+  const newSens = lastCalib?.newSens;
+  const target = lastCalib?.target ?? 85;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0 }}
+      style={{ textAlign: 'center', width: '100%' }}
+    >
+      <p
+        style={{
+          fontSize: '2.6vh',
+          color: PALETTE.violet,
+          letterSpacing: '0.3em',
+          textTransform: 'uppercase',
+          fontWeight: 600,
+        }}
+      >
+        Калибровка завершена
+      </p>
+
+      {ok ? (
+        <>
+          <motion.h1
+            initial={{ scale: 0.6 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 100 }}
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '8vh',
+              fontWeight: 900,
+              color: PALETTE.gold,
+              marginTop: '2vh',
+              textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {formatDb(rawPeak)}
+          </motion.h1>
+          <p style={{ fontSize: '2.4vh', color: PALETTE.textMain, marginTop: '1vh' }}>
+            Пик сигнала зала
+          </p>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              gap: '2vw',
+              marginTop: '3vh',
+              padding: '1.5vh 3vw',
+              borderRadius: '999px',
+              background: 'rgba(74,222,128,0.10)',
+              border: '1px solid rgba(74,222,128,0.35)',
+            }}
+          >
+            <span style={{ fontSize: '2.4vh', color: '#86efac' }}>
+              Чувствительность: <b>{newSens}</b>
+            </span>
+            <span style={{ fontSize: '2.4vh', color: PALETTE.textMuted }}>
+              Максимум зала ≈ <b style={{ color: PALETTE.gold }}>{target} дБ</b>
+            </span>
+          </div>
+
+          <p style={{ fontSize: '2vh', color: PALETTE.textMuted, marginTop: '3vh' }}>
+            Можно начинать голосование
+          </p>
+        </>
+      ) : (
+        <>
+          <div style={{ fontSize: '12vh', lineHeight: 1, marginTop: '2vh' }}>🤫</div>
+          <h1
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '6vh',
+              fontWeight: 900,
+              color: PALETTE.coral,
+              marginTop: '1.5vh',
+              textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
+            }}
+          >
+            Зал слишком тихий
+          </h1>
+          <p style={{ fontSize: '2.4vh', color: PALETTE.textMain, marginTop: '2vh' }}>
+            Пик сигнала: {formatDb(rawPeak)} (нужно ≥ {CALIB_MIN_RAW})
+          </p>
+          <p style={{ fontSize: '2.2vh', color: PALETTE.textMuted, marginTop: '2vh' }}>
+            Попросите зал шуметь громче и повторите калибровку
+          </p>
+        </>
+      )}
     </motion.div>
   );
 }
