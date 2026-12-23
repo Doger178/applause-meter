@@ -36,9 +36,6 @@ const CALIB_MIN_RAW = 2;
 const SENS_MIN = 0.1;
 const SENS_MAX = 50;
 
-// Пауза перед финалом после «Вывести результаты»
-const CALCULATING_MS = 2600;
-
 const formatDb = (value) => `${(Number(value) || 0).toFixed(1)} дБ`;
 
 export default function ControlPanel({ showProjectorButton = false }) {
@@ -46,7 +43,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [isCountingDown, setIsCountingDown] = useState(false);
-  const [isCalculating, setIsCalculating] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [liveLevel, setLiveLevel] = useState(0);
@@ -62,7 +58,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const meterRef = useRef(null);
   const intervalRef = useRef(null);
   const countdownRef = useRef(null);
-  const calcTimeoutRef = useRef(null);
   const peakRef = useRef(0);
   const sumRef = useRef(0);
   const countRef = useRef(0);
@@ -104,7 +99,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
       if (countdownRef.current) clearInterval(countdownRef.current);
-      if (calcTimeoutRef.current) clearTimeout(calcTimeoutRef.current);
       if (meterRef.current) meterRef.current.stop();
     };
   }, []);
@@ -127,7 +121,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const isFinalShown = phase === 'final';
   const isCalculatingPhase = phase === 'calculating';
 
-  const busy = isMeasuring || isCountingDown || isCalibrating || isCalculating;
+  const busy = isMeasuring || isCountingDown || isCalibrating || isCalculatingPhase;
 
   const calibrationDone = Boolean(state.lastCalib?.ok);
 
@@ -135,31 +129,16 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const allVoted =
     participants.length > 0 && participants.every((p) => (p.score || 0) > 0);
 
-  // Блокировка плашек участников: когда результаты можно выводить
-  // или уже выводятся / показаны. Удаление при этом остаётся доступным.
-  const lockParticipants =
-    allVoted || isFinalShown || isCalculatingPhase || isCalculating;
-
-  function cancelCalculating() {
-    if (calcTimeoutRef.current) {
-      clearTimeout(calcTimeoutRef.current);
-      calcTimeoutRef.current = null;
-    }
-    setIsCalculating(false);
-  }
+  const lockParticipants = allVoted || isFinalShown || isCalculatingPhase;
 
   async function showResults() {
-    if (busy || isCalculating) return;
+    if (busy || isCalculatingPhase || isFinalShown) return;
     if (!allVoted) return;
-
-    setIsCalculating(true);
     await updateState({ phase: 'calculating', liveLevel: 0, startedAt: null });
+  }
 
-    calcTimeoutRef.current = setTimeout(async () => {
-      calcTimeoutRef.current = null;
-      await updateState({ phase: 'final' });
-      setIsCalculating(false);
-    }, CALCULATING_MS);
+  async function showFinal() {
+    await updateState({ phase: 'final', liveLevel: 0, startedAt: null });
   }
 
   async function startMeasurement() {
@@ -505,7 +484,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   function resetScores() {
     if (busy) return;
-    cancelCalculating();
     const updated = participants.map((p) => ({ ...p, score: 0 }));
     updateState({ participants: updated, phase: 'idle', lastResult: null });
   }
@@ -513,7 +491,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
   function resetAll() {
     if (busy) return;
     if (!confirm('Удалить всех участников и сбросить результаты?')) return;
-    cancelCalculating();
     initSession({
       phase: 'idle',
       participants: [],
@@ -527,7 +504,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   function goIdle() {
     if (busy) return;
-    cancelCalculating();
     updateState({ phase: 'idle', liveLevel: 0, startedAt: null });
   }
 
@@ -703,12 +679,20 @@ export default function ControlPanel({ showProjectorButton = false }) {
               </span>
             </button>
           </>
-        ) : isCalculatingPhase || isCalculating ? (
+        ) : isCalculatingPhase ? (
           <>
-            <div style={{ fontSize: '0.95rem', color: '#a5b4fc', marginBottom: '0.4rem' }}>
+            <div style={{ fontSize: '0.95rem', color: '#a5b4fc', marginBottom: '0.5rem' }}>
               Подсчитываем результат…
             </div>
-            <div style={{ fontSize: '2.6rem', lineHeight: 1 }}>📊</div>
+            <button
+              onClick={showFinal}
+              style={{
+                ...startBtn,
+                background: '#8b5cf6',
+              }}
+            >
+              🏆 Показать результаты
+            </button>
           </>
         ) : isFinalShown ? (
           <div style={{ fontSize: '0.95rem', color: '#a5b4fc', padding: '0.75rem 0' }}>
