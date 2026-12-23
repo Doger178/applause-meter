@@ -867,7 +867,24 @@ function FinalScreen({ sorted, winner }) {
         exit={{ opacity: 0 }}
         style={{ textAlign: 'center', width: '100%', maxWidth: '1200px' }}
       >
-        <div style={{ fontSize: '9vh', marginBottom: '1.5vh', lineHeight: 1 }}>🏆</div>
+        <div
+  style={{
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: '1.5vh',
+  }}
+>
+  <img
+    src="/images/kybok.png"
+    alt=""
+    style={{
+      width: '9vh',
+      height: '9vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 6px 24px rgba(255,209,102,0.45))',
+    }}
+  />
+</div>
         <h1
           style={{
             fontFamily: 'var(--font-display)',
@@ -899,23 +916,29 @@ function FinalScreen({ sorted, winner }) {
       }}
     >
       <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontSize: '42vh',
-          lineHeight: 1,
-          opacity: 0.05,
-          filter: 'blur(6px)',
-          pointerEvents: 'none',
-          zIndex: 0,
-        }}
-      >
-        🏆
-      </div>
+  aria-hidden
+  style={{
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+    zIndex: 0,
+  }}
+>
+  <img
+    src="/images/kybok.png"
+    alt=""
+    style={{
+      width: '42vh',
+      height: '42vh',
+      objectFit: 'contain',
+      opacity: 0.06,
+      filter: 'blur(4px)',
+    }}
+  />
+</div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
         <motion.div
@@ -923,7 +946,24 @@ function FinalScreen({ sorted, winner }) {
           animate={{ y: 0, opacity: 1 }}
           style={{ textAlign: 'center', marginBottom: '1.5vh' }}
         >
-          <div style={{ fontSize: '5.5vh', lineHeight: 1, marginBottom: '0.25vh' }}>🏆</div>
+          <div
+  style={{
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: '0.5vh',
+  }}
+>
+  <img
+    src="/images/kybok.png"
+    alt=""
+    style={{
+      width: '6.5vh',
+      height: '6.5vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 6px 24px rgba(255,209,102,0.55))',
+    }}
+  />
+</div>
           <p
             style={{
               fontSize: '2vh',
