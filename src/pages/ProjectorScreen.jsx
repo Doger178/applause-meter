@@ -28,6 +28,8 @@ const glass = {
   borderRadius: '24px',
 };
 
+const formatDb = (value) => `${Math.round(value || 0)} дБ`;
+
 export default function ProjectorScreen() {
   const { state } = useGameState();
 
@@ -655,7 +657,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         }}
       >
         <span>
-          Уровень: <b style={{ color: PALETTE.gold }}>{smoothLevel}%</b>
+          Уровень: <b style={{ color: PALETTE.gold }}>{formatDb(smoothLevel)}</b>
         </span>
       </div>
     </motion.div>
@@ -706,7 +708,7 @@ function ResultScreen({ lastResult, participants }) {
           transition={{ type: 'spring', stiffness: 100, delay: 0.15 }}
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '26vh',
+            fontSize: '22vh',
             fontWeight: 900,
             lineHeight: 1,
             color: PALETTE.gold,
@@ -716,7 +718,7 @@ function ResultScreen({ lastResult, participants }) {
             zIndex: 2,
           }}
         >
-          {lastResult.score}%
+          {formatDb(lastResult.score)}
         </motion.div>
 
         {[...Array(12)].map((_, i) => (
@@ -850,13 +852,13 @@ function FinalScreen({ sorted, winner }) {
           <p
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '5.5vh',
+              fontSize: '5vh',
               fontWeight: 900,
               color: PALETTE.gold,
               textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
             }}
           >
-            {first.score}%
+            {formatDb(first.score)}
           </p>
         </motion.div>
 
@@ -902,29 +904,29 @@ function FinalScreen({ sorted, winner }) {
                   {r.name}
                 </span>
                 <div
-  style={{
-    flex: '1 1 200px',
-    minWidth: '120px',
-    height: '3.5vh',
-    background: 'rgba(255,255,255,0.06)',
-    borderRadius: '999px',
-    overflow: 'hidden',
-  }}
->
-  <div
-    style={{
-      height: '100%',
-      width: `${r.score}%`,
-      background:
-        'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
-      opacity: 0.95,
-      transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.3 + i * 0.12}s`,
-    }}
-  />
-</div>
+                  style={{
+                    flex: '1 1 200px',
+                    minWidth: '120px',
+                    height: '3.5vh',
+                    background: 'rgba(255,255,255,0.06)',
+                    borderRadius: '999px',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      height: '100%',
+                      width: `${r.score}%`,
+                      background:
+                        'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
+                      opacity: 0.85,
+                      transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.3 + i * 0.12}s`,
+                    }}
+                  />
+                </div>
                 <span
                   style={{
-                    width: '72px',
+                    width: '84px',
                     flexShrink: 0,
                     textAlign: 'right',
                     fontSize: '2.6vh',
@@ -932,7 +934,7 @@ function FinalScreen({ sorted, winner }) {
                     color: PALETTE.gold,
                   }}
                 >
-                  {r.score}%
+                  {formatDb(r.score)}
                 </span>
               </div>
             ))}
