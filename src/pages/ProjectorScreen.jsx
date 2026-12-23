@@ -1342,13 +1342,26 @@ function CalibResultScreen({ lastCalib }) {
         style={{ textAlign: 'center', width: '100%' }}
       >
         <motion.div
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
-          style={{ fontSize: '14vh', lineHeight: 1, marginBottom: '2vh' }}
-        >
-          ✅
-        </motion.div>
+  initial={{ scale: 0.4, opacity: 0 }}
+  animate={{ scale: 1, opacity: 1 }}
+  transition={{ type: 'spring', stiffness: 140, delay: 0.1 }}
+  style={{
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: '2vh',
+  }}
+>
+  <img
+    src="/images/galka.png"
+    alt=""
+    style={{
+      width: '16vh',
+      height: '16vh',
+      objectFit: 'contain',
+      filter: 'drop-shadow(0 0 32px rgba(255,170,60,0.75))',
+    }}
+  />
+</motion.div>
 
         <h1
           style={{
