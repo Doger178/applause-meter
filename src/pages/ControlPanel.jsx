@@ -118,9 +118,15 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const isCalibMeasuring = phase === 'calib_measuring';
   const isCalibResult = phase === 'calib_result';
   const isCalibrating = isCalibCountdown || isCalibMeasuring;
-  const busy = isMeasuring || isCountingDown || isCalibrating;
+  const isCalculating = phase === 'calculating';
+
+  const busy = isMeasuring || isCountingDown || isCalibrating || isCalculating;
 
   const calibrationDone = Boolean(state.lastCalib?.ok);
+
+  const allVoted =
+    state.participants?.length > 0 &&
+    state.participants.every((p) => (p.score || 0) > 0);
 
   async function startMeasurement() {
     if (!calibrationDone) {
@@ -265,6 +271,15 @@ export default function ControlPanel({ showProjectorButton = false }) {
       startedAt: null,
       lastResult: { participantId: state.activeParticipantId, score: finalScore },
     });
+  }
+
+  async function calculateResults() {
+    if (busy) return;
+    await updateState({ phase: 'calculating', liveLevel: 0, startedAt: null });
+  }
+
+  async function showFinalResults() {
+    await updateState({ phase: 'final', liveLevel: 0, startedAt: null });
   }
 
   /* ============ КАЛИБРОВКА ============ */
@@ -460,6 +475,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   function resetScores() {
     if (busy) return;
+    if (!confirm('Сбросить результаты всех участников?')) return;
+
     const updated = (state.participants || []).map((p) => ({ ...p, score: 0 }));
     updateState({ participants: updated, phase: 'idle', lastResult: null });
   }
@@ -486,6 +503,20 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const sorted = [...(state.participants || [])].sort((a, b) => b.score - a.score);
   const isFinalShown = phase === 'final';
   const displayParticipants = isFinalShown ? sorted : (state.participants || []);
+
+  const TrophyIcon = ({ size = '1.2em' }) => (
+    <img
+      src="/images/kybok.png"
+      alt=""
+      style={{
+        width: size,
+        height: size,
+        objectFit: 'contain',
+        display: 'inline-block',
+        verticalAlign: 'middle',
+      }}
+    />
+  );
 
   return (
     <div style={page}>
@@ -638,11 +669,54 @@ export default function ControlPanel({ showProjectorButton = false }) {
                 background: 'rgba(239,68,68,0.14)',
                 border: '2px solid #ef4444',
                 color: '#fecaca',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0.25rem',
+                lineHeight: 1.2,
               }}
             >
-              🎚 Калибровка по залу ({CALIB_DURATION} сек)
+              <span>🎚 Калибровка по залу</span>
+              <span style={{ fontSize: '0.9em', opacity: 0.85 }}>
+                ({CALIB_DURATION} сек) · СТАРТ
+              </span>
             </button>
           </>
+        ) : isCalculating ? (
+          <button
+            onClick={showFinalResults}
+            style={{
+              ...startBtn,
+              background: '#8b5cf6',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <TrophyIcon size="1.2em" />
+            ВЫВЕСТИ результаты
+          </button>
+        ) : phase === 'final' ? (
+          <button
+            disabled
+            style={{
+              ...startBtn,
+              opacity: 0.5,
+              cursor: 'not-allowed',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+            }}
+          >
+            <TrophyIcon size="1.2em" />
+            Результаты показаны
+          </button>
+        ) : allVoted ? (
+          <button onClick={calculateResults} style={startBtn}>
+            📊 Подсчитать результат
+          </button>
         ) : (
           <button
             onClick={startMeasurement}
@@ -839,7 +913,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
           onClick={() => updateState({ phase: 'final' })}
           style={primaryBtn}
         >
-          🏆 Финал
+          <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
+            <TrophyIcon size="1.2em" />
+            Финал
+          </span>
         </button>
       </div>
 
