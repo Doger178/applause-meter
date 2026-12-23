@@ -34,10 +34,9 @@ const CALIB_MIN_RAW = 2;
 
 const formatDb = (value) => `${(Number(value) || 0).toFixed(1)} дБ`;
 
-// Цвет кольца по уровню — синхронно с эквалайзером (зелёный → жёлтый → красный)
 function levelColor(level) {
   const v = Math.max(0, Math.min(100, Number(level) || 0));
-  const hue = 150 - v * 1.5; // 150° зелёный → 60° жёлтый → 0° красный
+  const hue = 150 - v * 1.5;
   return `hsl(${hue}, 85%, 55%)`;
 }
 
@@ -877,6 +876,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         })}
       </div>
 
+      {/* Полоса уровня: меняет размер, не обрезается */}
       <div
         style={{
           width: '80vw',
@@ -890,18 +890,21 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
             height: '8vh',
             background: 'rgba(255,255,255,0.08)',
             borderRadius: '999px',
-            overflow: 'hidden',
             border: '1px solid rgba(255,255,255,0.12)',
+            position: 'relative',
           }}
         >
-          <motion.div
-            animate={{ width: `${smoothLevel}%` }}
-            transition={{ duration: 0.08, ease: 'easeOut' }}
+          <div
             style={{
-              height: '100%',
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: `${Math.max(0, Math.min(100, smoothLevel))}%`,
               background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
               boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
               borderRadius: '999px',
+              transition: 'width 0.12s linear',
             }}
           />
         </div>
@@ -975,8 +978,6 @@ function ResultScreen({ lastResult, participants }) {
         style={{
           display: 'flex',
           justifyContent: 'center',
-          // компенсируем прозрачное поле сверху у PNG, чтобы визуальный отступ
-          // сверху и снизу от имени был одинаковым
           marginTop: '-1vh',
         }}
       >
@@ -1465,6 +1466,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
         </div>
       </div>
 
+      {/* Полоса уровня калибровки: меняет размер, не обрезается */}
       <div
         style={{
           width: '80vw',
@@ -1478,18 +1480,21 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
             height: '8vh',
             background: 'rgba(255,255,255,0.08)',
             borderRadius: '999px',
-            overflow: 'hidden',
             border: '1px solid rgba(255,255,255,0.12)',
+            position: 'relative',
           }}
         >
-          <motion.div
-            animate={{ width: `${smoothLevel}%` }}
-            transition={{ duration: 0.08, ease: 'easeOut' }}
+          <div
             style={{
-              height: '100%',
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: `${Math.max(0, Math.min(100, smoothLevel))}%`,
               background: `linear-gradient(90deg, #10b981, ${PALETTE.gold}, ${PALETTE.coral})`,
               boxShadow: '0 0 60px rgba(255, 209, 102, 0.7)',
               borderRadius: '999px',
+              transition: 'width 0.12s linear',
             }}
           />
         </div>
