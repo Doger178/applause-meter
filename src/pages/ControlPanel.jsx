@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { useGameState } from '../hooks/useGameState.js';
 import { createAudioMeter } from '../utils/audioMeter.js';
 
-// === ВРЕМЕННАЯ ЭМУЛЯЦИЯ МИКРОФОНА (удалить перед продом) ===
+// Реальный микрофон. Для отладки без микрофона можно временно поставить true
 const USE_FAKE_MIC = false;
+
+// Условная шкала: 0–100 внутренних единиц отображаем как 0–100 дБ
+const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
 function createFakeAudioMeter(sensitivity = 1) {
   const startTime = Date.now();
@@ -20,7 +23,6 @@ function createFakeAudioMeter(sensitivity = 1) {
     stop() {},
   };
 }
-// === КОНЕЦ ВРЕМЕННОЙ ЭМУЛЯЦИИ ===
 
 export default function ControlPanel({ showProjectorButton = false }) {
   const { state, loaded, connected, updateState, initSession } = useGameState();
@@ -38,7 +40,12 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const meterRef = useRef(null);
   const intervalRef = useRef(null);
   const countdownRef = useRef(null);
+
+  // Для гибридного расчёта: пик + среднее
   const peakRef = useRef(0);
+  const sumRef = useRef(0);
+  const countRef = useRef(0);
+
   const initOnceRef = useRef(false);
   const lastSentRef = useRef({ level: 0, ts: 0 });
 
@@ -88,6 +95,22 @@ export default function ControlPanel({ showProjectorButton = false }) {
     }
     if (isMeasuring || isCountingDown) return;
 
+    // 1. Запрашиваем разрешение на микрофон СРАЗУ при первом нажатии «Старт»
+    try {
+      if (!meterRef.current) {
+        meterRef.current = USE_FAKE_MIC
+          ? createFakeAudioMeter(sensitivity)
+          : await createAudioMeter();
+      }
+    } catch (err) {
+      alert(
+        'Не удалось получить доступ к микрофону.\nУбедитесь, что сайт открыт по HTTPS и разрешение на микрофон дано.'
+      );
+      console.error(err);
+      return;
+    }
+
+    // 2. Только после успешного доступа к микрофону запускаем отсчёт 3-2-1
     setIsCountingDown(true);
     setCountdown(3);
     await updateState({ phase: 'countdown', liveLevel: 0 });
@@ -109,12 +132,19 @@ export default function ControlPanel({ showProjectorButton = false }) {
 
   async function actuallyStart() {
     try {
-      const meter = USE_FAKE_MIC
-        ? createFakeAudioMeter(sensitivity)
-        : await createAudioMeter();
-      meterRef.current = meter;
+      // Микрофон уже открыт в startMeasurement; на всякий случай проверяем
+      if (!meterRef.current) {
+        meterRef.current = USE_FAKE_MIC
+          ? createFakeAudioMeter(sensitivity)
+          : await createAudioMeter();
+      }
+
       peakRef.current = 0;
+      sumRef.current = 0;
+      countRef.current = 0;
+
       setPeakLevel(0);
+      setLiveLevel(0);
       setIsMeasuring(true);
       setTimeLeft(state.durationSec);
 
@@ -128,8 +158,14 @@ export default function ControlPanel({ showProjectorButton = false }) {
       const startTime = Date.now();
       intervalRef.current = setInterval(async () => {
         if (!meterRef.current) return;
+
         const level = meterRef.current.getLevel();
+
+        // Обновляем пик и сумму для среднего
         if (level > peakRef.current) peakRef.current = level;
+        sumRef.current += level;
+        countRef.current += 1;
+
         setLiveLevel(level);
         setPeakLevel(peakRef.current);
 
@@ -147,7 +183,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
         if (elapsed >= state.durationSec * 1000) stopMeasurement();
       }, 100);
     } catch (err) {
-      alert('Не удалось получить доступ к микрофону.\nУбедитесь, что сайт открыт по HTTPS и разрешение на микрофон дано.');
+      alert(
+        'Не удалось получить доступ к микрофону.\nУбедитесь, что сайт открыт по HTTPS и разрешение на микрофон дано.'
+      );
       console.error(err);
     }
   }
@@ -165,18 +203,31 @@ export default function ControlPanel({ showProjectorButton = false }) {
       meterRef.current.stop();
       meterRef.current = null;
     }
+
     setIsMeasuring(false);
     setIsCountingDown(false);
 
-    const finalScore = peakRef.current;
+    const peak = peakRef.current;
+    const avg = countRef.current > 0 ? sumRef.current / countRef.current : 0;
+
+    // ГИБРИД: 70% среднее + 30% пик
+    const finalScore = Math.round(avg * 0.7 + peak * 0.3);
+
     const updated = state.participants.map((p) =>
       p.id === state.activeParticipantId ? { ...p, score: finalScore } : p
     );
+
     await updateState({
       phase: 'result',
       participants: updated,
       liveLevel: 0,
-      lastResult: { participantId: state.activeParticipantId, score: finalScore },
+      startedAt: null,
+      lastResult: {
+        participantId: state.activeParticipantId,
+        score: finalScore,
+        avg: Math.round(avg),
+        peak: Math.round(peak),
+      },
     });
   }
 
@@ -185,8 +236,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
       const meter = USE_FAKE_MIC
         ? createFakeAudioMeter(sensitivity)
         : await createAudioMeter();
+
       let peak = 0;
       const start = Date.now();
+
       await new Promise((resolve) => {
         const iv = setInterval(() => {
           const lvl = meter.getLevel();
@@ -200,9 +253,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
           }
         }, 100);
       });
+
       setLiveLevel(0);
       setPeakLevel(0);
-      alert(`Тест микрофона завершён. Пик: ${peak}%`);
+      alert(`Тест микрофона завершён. Пик: ${formatDb(peak)}`);
     } catch (err) {
       alert('Не удалось получить доступ к микрофону.');
     }
@@ -335,8 +389,8 @@ export default function ControlPanel({ showProjectorButton = false }) {
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#94a3b8' }}>
-              <span>Уровень: <b style={{ color: '#fbbf24' }}>{liveLevel}%</b></span>
-              <span>Пик: <b style={{ color: '#a5b4fc' }}>{peakLevel}%</b></span>
+              <span>Уровень: <b style={{ color: '#fbbf24' }}>{formatDb(liveLevel)}</b></span>
+              <span>Пик: <b style={{ color: '#a5b4fc' }}>{formatDb(peakLevel)}</b></span>
             </div>
 
             <button onClick={stopMeasurement} style={stopBtn}>
@@ -398,7 +452,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
                         color: isVoted ? '#22c55e' : '#a5b4fc',
                       }}
                     >
-                      {isVoted ? `${p.score}%` : '—'}
+                      {isVoted ? formatDb(p.score) : '—'}
                     </span>
                   </button>
                   <button
@@ -440,7 +494,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
                 <div style={{ flex: 1, height: '8px', background: '#1e293b', borderRadius: '999px', overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${p.score}%`, background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)' }} />
                 </div>
-                <span style={{ width: '3rem', textAlign: 'right', color: '#a5b4fc', fontWeight: 'bold' }}>{p.score}%</span>
+                <span style={{ width: '3.5rem', textAlign: 'right', color: '#a5b4fc', fontWeight: 'bold' }}>{formatDb(p.score)}</span>
               </div>
             ))}
           </div>
@@ -518,22 +572,7 @@ const badge = { fontSize: '0.75rem', padding: '0.25rem 0.6rem', borderRadius: '9
 const offlineBanner = { padding: '0.6rem 1rem', background: '#7f1d1d', color: 'white', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '0.9rem' };
 const label = { fontSize: '0.8rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.5rem' };
 const measureBox = { padding: '1rem', background: '#1e293b', borderRadius: '0.75rem', border: '1px solid #334155', marginBottom: '1rem' };
-const timerDisplay = { fontSize: '3rem', fontWeight: 900, textAlign: 'center', color: '#fbbf24', lineHeight: 1, marginBottom: '0.5rem' };
-const progressBarOuter = { height: '12px', background: '#0f172a', borderRadius: '999px', overflow: 'hidden' };
-const progressBarInner = { height: '100%', transition: 'width 0.25s linear' };
-
-// Поле ввода имени — просто жёлтая рамка
-const inputStyle = {
-  flex: 1,
-  padding: '0.75rem',
-  fontSize: '1rem',
-  border: '2px solid #facc15',
-  background: '#1e293b',
-  color: 'white',
-  borderRadius: '0.5rem',
-  outline: 'none',
-};
-
+const inputStyle = { flex: 1, padding: '0.75rem', fontSize: '1rem', border: '2px solid #facc15', background: '#1e293b', color: 'white', borderRadius: '0.5rem', outline: 'none' };
 const addBtn = { padding: '0.75rem 1rem', background: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 'bold' };
 const removeBtn = { padding: '0 0.75rem', background: '#7f1d1d', color: 'white', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' };
 const projectorBtn = { width: '100%', padding: '0.9rem', fontSize: '1rem', background: '#0ea5e9', color: 'white', border: 'none', borderRadius: '0.75rem', cursor: 'pointer', fontWeight: 'bold', marginBottom: '1rem' };
