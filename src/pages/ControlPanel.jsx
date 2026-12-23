@@ -118,13 +118,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const isCalibMeasuring = phase === 'calib_measuring';
   const isCalibResult = phase === 'calib_result';
   const isCalibrating = isCalibCountdown || isCalibMeasuring;
-  const isCalculating = phase === 'calculating';
-  const busy = isMeasuring || isCountingDown || isCalibrating || isCalculating;
+  const busy = isMeasuring || isCountingDown || isCalibrating;
 
   const calibrationDone = Boolean(state.lastCalib?.ok);
-  const allVoted =
-    state.participants?.length > 0 &&
-    state.participants.every((p) => (p.score || 0) > 0);
 
   async function startMeasurement() {
     if (!calibrationDone) {
@@ -269,15 +265,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
       startedAt: null,
       lastResult: { participantId: state.activeParticipantId, score: finalScore },
     });
-  }
-
-  async function calculateResults() {
-    if (busy) return;
-    await updateState({ phase: 'calculating', liveLevel: 0, startedAt: null });
-  }
-
-  async function showFinalResults() {
-    await updateState({ phase: 'final', liveLevel: 0, startedAt: null });
   }
 
   /* ============ КАЛИБРОВКА ============ */
@@ -522,7 +509,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
         </button>
       )}
 
-      {/* ===== ВЕРХНИЙ БЛОК: калибровка / замер / подсчёт ===== */}
+      {/* ===== ВЕРХНИЙ БЛОК: калибровка / замер ===== */}
       <div style={measureBox}>
         {isCalibCountdown ? (
           <>
@@ -651,44 +638,11 @@ export default function ControlPanel({ showProjectorButton = false }) {
                 background: 'rgba(239,68,68,0.14)',
                 border: '2px solid #ef4444',
                 color: '#fecaca',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '0.25rem',
-                lineHeight: 1.2,
               }}
             >
-              <span>🎚 Калибровка по залу</span>
-              <span style={{ fontSize: '0.9em', opacity: 0.85 }}>
-                ({CALIB_DURATION} сек) · СТАРТ
-              </span>
+              🎚 Калибровка по залу ({CALIB_DURATION} сек)
             </button>
           </>
-        ) : phase === 'calculating' ? (
-          <button
-            onClick={showFinalResults}
-            style={{
-              ...startBtn,
-              background: '#8b5cf6',
-            }}
-          >
-            🏆 ВЫВЕСТИ результаты
-          </button>
-        ) : phase === 'final' ? (
-          <button
-            disabled
-            style={{
-              ...startBtn,
-              opacity: 0.5,
-              cursor: 'not-allowed',
-            }}
-          >
-            🏆 Результаты показаны
-          </button>
-        ) : allVoted ? (
-          <button onClick={calculateResults} style={startBtn}>
-            📊 Подсчитать результат
-          </button>
         ) : (
           <button
             onClick={startMeasurement}
