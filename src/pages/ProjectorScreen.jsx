@@ -657,7 +657,6 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
   const smoothRef = useRef(0);
   const [smoothLevel, setSmoothLevel] = useState(0);
 
-  // Пока замер не начался — держим индикатор в нуле
   useEffect(() => {
     if (!startedAt) {
       smoothRef.current = 0;
@@ -702,7 +701,6 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
 
   const ringColor = levelColor(smoothLevel);
 
-  // Индикатор полностью скрыт до старта замера
   const clampedLevel = startedAt
     ? Math.max(0, Math.min(100, smoothLevel))
     : 0;
@@ -928,7 +926,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
               background: BAR_GRADIENT,
               opacity: 0.85,
               clipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
-WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
+              WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
               transition: 'clip-path 0.12s linear',
             }}
           />
@@ -1241,8 +1239,8 @@ function FinalScreen({ sorted, winner }) {
                         inset: 0,
                         background: BAR_GRADIENT,
                         opacity: 0.85,
-                        clipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
-WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
+                        clipPath: `inset(0 ${100 - barWidth}% 0 0)`,
+                        WebkitClipPath: `inset(0 ${100 - barWidth}% 0 0)`,
                         transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${
                           0.25 + i * 0.08
                         }s`,
@@ -1353,7 +1351,6 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
   const smoothRef = useRef(0);
   const [smoothLevel, setSmoothLevel] = useState(0);
 
-  // Пока замер не начался — индикатор в нуле
   useEffect(() => {
     if (!startedAt) {
       smoothRef.current = 0;
@@ -1537,7 +1534,7 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
               background: BAR_GRADIENT,
               opacity: 0.85,
               clipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
-WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
+              WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
               transition: 'clip-path 0.12s linear',
             }}
           />
