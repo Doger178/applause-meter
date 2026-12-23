@@ -885,7 +885,7 @@ function ResultScreen({ lastResult, participants }) {
           fontWeight: 600,
         }}
       >
-        Результат:
+        Результат записан:
       </p>
 
       <h1
@@ -894,7 +894,7 @@ function ResultScreen({ lastResult, participants }) {
           fontSize: '9vh',
           fontWeight: 900,
           margin: '1vh 0 2vh',
-          color: '#fff',
+          color: PALETTE.gold,
           textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.5)',
         }}
       >
