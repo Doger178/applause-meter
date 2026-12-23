@@ -309,7 +309,7 @@ function IdleScreen({ participants, active, calibrated }) {
             <p
               style={{
                 fontSize: '2.6vh',
-                color: PALETTE.textMain,
+                color: PALETTE.violet,
                 marginTop: '1.5vh',
               }}
             >
