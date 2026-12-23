@@ -286,7 +286,7 @@ function IdleScreen({ participants, active, calibrated }) {
                 fontWeight: 600,
               }}
             >
-              Следующий участник
+              Следующий участник:
             </p>
             <motion.h1
               key={active.id}
