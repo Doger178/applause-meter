@@ -28,8 +28,6 @@ const glass = {
   borderRadius: '24px',
 };
 
-const formatDb = (value) => `${Math.round(value || 0)} дБ`;
-
 export default function ProjectorScreen() {
   const { state } = useGameState();
 
@@ -657,7 +655,7 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         }}
       >
         <span>
-          Уровень: <b style={{ color: PALETTE.gold }}>{formatDb(smoothLevel)}</b>
+          Уровень: <b style={{ color: PALETTE.gold }}>{smoothLevel}%</b>
         </span>
       </div>
     </motion.div>
@@ -708,7 +706,7 @@ function ResultScreen({ lastResult, participants }) {
           transition={{ type: 'spring', stiffness: 100, delay: 0.15 }}
           style={{
             fontFamily: 'var(--font-display)',
-            fontSize: '22vh',
+            fontSize: '26vh',
             fontWeight: 900,
             lineHeight: 1,
             color: PALETTE.gold,
@@ -718,7 +716,7 @@ function ResultScreen({ lastResult, participants }) {
             zIndex: 2,
           }}
         >
-          {formatDb(lastResult.score)}
+          {lastResult.score}%
         </motion.div>
 
         {[...Array(12)].map((_, i) => (
@@ -754,7 +752,6 @@ function ResultScreen({ lastResult, participants }) {
 function FinalScreen({ sorted, winner }) {
   const list = Array.isArray(sorted) ? sorted : [];
   const first = winner || list[0] || null;
-  const rest = first ? list.slice(1) : [];
   const hasScores = first && (first.score || 0) > 0;
 
   if (!first || !hasScores) {
@@ -852,92 +849,101 @@ function FinalScreen({ sorted, winner }) {
           <p
             style={{
               fontFamily: 'var(--font-display)',
-              fontSize: '5vh',
+              fontSize: '5.5vh',
               fontWeight: 900,
               color: PALETTE.gold,
               textShadow: '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45)',
             }}
           >
-            {formatDb(first.score)}
+            {first.score}%
           </p>
         </motion.div>
 
-        {rest.length > 0 && (
+        {list.length > 0 && (
           <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%' }}>
-            {rest.map((r, i) => (
-              <div
-                key={r.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '16px',
-                  marginBottom: '1vh',
-                  padding: '0.8vh 20px',
-                  borderRadius: '16px',
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid rgba(255,255,255,0.08)',
-                  animation: 'fadeInRow 0.6s ease-out both',
-                  animationDelay: `${0.15 + i * 0.12}s`,
-                }}
-              >
-                <span
-                  style={{
-                    width: '44px',
-                    flexShrink: 0,
-                    color: PALETTE.textMuted,
-                    fontSize: '2.4vh',
-                  }}
-                >
-                  #{i + 2}
-                </span>
-                <span
-                  style={{
-                    width: 'clamp(140px, 22%, 280px)',
-                    flexShrink: 0,
-                    fontSize: '2.6vh',
-                    fontWeight: 600,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {r.name}
-                </span>
+            {list.map((r, i) => {
+              const isWinner = i === 0;
+
+              return (
                 <div
+                  key={r.id}
                   style={{
-                    flex: '1 1 200px',
-                    minWidth: '120px',
-                    height: '3.5vh',
-                    background: 'rgba(255,255,255,0.06)',
-                    borderRadius: '999px',
-                    overflow: 'hidden',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '16px',
+                    marginBottom: '1vh',
+                    padding: '0.8vh 20px',
+                    borderRadius: '16px',
+                    background: isWinner
+                      ? 'rgba(255,209,102,0.08)'
+                      : 'rgba(255,255,255,0.04)',
+                    border: isWinner
+                      ? '1px solid rgba(255,209,102,0.35)'
+                      : '1px solid rgba(255,255,255,0.08)',
+                    animation: 'fadeInRow 0.6s ease-out both',
+                    animationDelay: `${0.15 + i * 0.12}s`,
                   }}
                 >
+                  <span
+                    style={{
+                      width: '44px',
+                      flexShrink: 0,
+                      color: isWinner ? PALETTE.gold : PALETTE.textMuted,
+                      fontSize: '2.4vh',
+                      fontWeight: isWinner ? 700 : 400,
+                    }}
+                  >
+                    #{i + 1}
+                  </span>
+                  <span
+                    style={{
+                      width: 'clamp(140px, 22%, 280px)',
+                      flexShrink: 0,
+                      fontSize: '2.6vh',
+                      fontWeight: 600,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {r.name}
+                  </span>
                   <div
                     style={{
-                      height: '100%',
-                      width: `${r.score}%`,
-                      background:
-                        'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
-                      opacity: 0.85,
-                      transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.3 + i * 0.12}s`,
+                      flex: '1 1 200px',
+                      minWidth: '120px',
+                      height: '3.5vh',
+                      background: 'rgba(255,255,255,0.06)',
+                      borderRadius: '999px',
+                      overflow: 'hidden',
                     }}
-                  />
+                  >
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${r.score}%`,
+                        background:
+                          'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)',
+                        opacity: 0.85,
+                        transition: `width 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${0.3 + i * 0.12}s`,
+                      }}
+                    />
+                  </div>
+                  <span
+                    style={{
+                      width: '72px',
+                      flexShrink: 0,
+                      textAlign: 'right',
+                      fontSize: '2.6vh',
+                      fontWeight: 'bold',
+                      color: PALETTE.gold,
+                    }}
+                  >
+                    {r.score}%
+                  </span>
                 </div>
-                <span
-                  style={{
-                    width: '84px',
-                    flexShrink: 0,
-                    textAlign: 'right',
-                    fontSize: '2.6vh',
-                    fontWeight: 'bold',
-                    color: PALETTE.gold,
-                  }}
-                >
-                  {formatDb(r.score)}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
