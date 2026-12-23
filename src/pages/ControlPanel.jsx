@@ -459,10 +459,11 @@ export default function ControlPanel({ showProjectorButton = false }) {
   }
 
   function resetScores() {
-    if (busy) return;
-    const updated = (state.participants || []).map((p) => ({ ...p, score: 0 }));
-    updateState({ participants: updated, phase: 'idle', lastResult: null });
-  }
+  if (busy) return;
+  if (!confirm('Сбросить результаты всех участников?')) return;
+  const updated = (state.participants || []).map((p) => ({ ...p, score: 0 }));
+  updateState({ participants: updated, phase: 'idle', lastResult: null });
+}
 
   function resetAll() {
     if (busy) return;
