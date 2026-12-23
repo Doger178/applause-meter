@@ -927,8 +927,8 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
               inset: 0,
               background: BAR_GRADIENT,
               opacity: 0.85,
-              clipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
-              WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
+              clipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
+WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
               transition: 'clip-path 0.12s linear',
             }}
           />
@@ -1241,12 +1241,8 @@ function FinalScreen({ sorted, winner }) {
                         inset: 0,
                         background: BAR_GRADIENT,
                         opacity: 0.85,
-                        clipPath: `inset(0 ${
-                          100 - barWidth
-                        }% 0 0 round 999px)`,
-                        WebkitClipPath: `inset(0 ${
-                          100 - barWidth
-                        }% 0 0 round 999px)`,
+                        clipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
+WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
                         transition: `clip-path 0.7s cubic-bezier(0.22, 1, 0.36, 1) ${
                           0.25 + i * 0.08
                         }s`,
@@ -1540,10 +1536,8 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
               inset: 0,
               background: BAR_GRADIENT,
               opacity: 0.85,
-              clipPath: `inset(0 ${100 - clampedLevel}% 0 0 round 999px)`,
-              WebkitClipPath: `inset(0 ${
-                100 - clampedLevel
-              }% 0 0 round 999px)`,
+              clipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
+WebkitClipPath: `inset(0 ${100 - clampedLevel}% 0 0)`,
               transition: 'clip-path 0.12s linear',
             }}
           />
