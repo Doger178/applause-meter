@@ -32,7 +32,6 @@ const glass = {
 const CALIB_DURATION_DEFAULT = 7;
 const CALIB_MIN_RAW = 2;
 
-// Общий стиль приглушённого градиента для полос (замер, калибровка, финал)
 const BAR_GRADIENT =
   'linear-gradient(90deg, #2f855a 0%, #b59f3b 50%, #a14444 100%)';
 
@@ -638,9 +637,9 @@ function CountdownScreen({ active }) {
           fontSize: '28vh',
           fontWeight: 900,
           lineHeight: 1,
-          color: PALETTE.gold,
+          color: '#ffffff',
           textShadow:
-            '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 80px rgba(255,209,102,0.5)',
+            '0 4px 0 rgba(0,0,0,0.35), 0 12px 40px rgba(0,0,0,0.45), 0 0 80px rgba(255,255,255,0.55)',
         }}
       >
         {count}
@@ -655,19 +654,28 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
   const [now, setNow] = useState(Date.now());
   const [history, setHistory] = useState([]);
 
-  const smoothRef = useRef(liveLevel);
-  const [smoothLevel, setSmoothLevel] = useState(liveLevel);
+  const smoothRef = useRef(0);
+  const [smoothLevel, setSmoothLevel] = useState(0);
+
+  // Пока замер не начался — держим индикатор в нуле
+  useEffect(() => {
+    if (!startedAt) {
+      smoothRef.current = 0;
+      setSmoothLevel(0);
+    }
+  }, [startedAt]);
 
   useEffect(() => {
     let raf;
     const tick = () => {
-      smoothRef.current = smoothRef.current * 0.85 + liveLevel * 0.15;
+      const target = startedAt ? liveLevel : 0;
+      smoothRef.current = smoothRef.current * 0.85 + target * 0.15;
       setSmoothLevel(Math.round(smoothRef.current * 10) / 10);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [liveLevel]);
+  }, [liveLevel, startedAt]);
 
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), 100);
@@ -675,8 +683,12 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
   }, []);
 
   useEffect(() => {
+    if (!startedAt) {
+      setHistory([]);
+      return;
+    }
     setHistory((h) => [...h.slice(-29), smoothLevel]);
-  }, [smoothLevel]);
+  }, [smoothLevel, startedAt]);
 
   const elapsed = startedAt ? (now - startedAt) / 1000 : 0;
   const rawRemaining = startedAt ? durationSec - elapsed : durationSec;
@@ -689,7 +701,11 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
   const C = 2 * Math.PI * R;
 
   const ringColor = levelColor(smoothLevel);
-  const clampedLevel = Math.max(0, Math.min(100, smoothLevel));
+
+  // Индикатор полностью скрыт до старта замера
+  const clampedLevel = startedAt
+    ? Math.max(0, Math.min(100, smoothLevel))
+    : 0;
 
   const nameLen = active?.name?.length || 0;
   const nameFontSize =
@@ -887,7 +903,6 @@ function MeasuringScreen({ active, durationSec, liveLevel, startedAt }) {
         })}
       </div>
 
-      {/* Полоса уровня: алгоритм тот же (обрезается), визуал как в финале */}
       <div
         style={{
           width: '80vw',
@@ -1339,19 +1354,28 @@ function CalibCountdownScreen() {
 
 function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
   const [now, setNow] = useState(Date.now());
-  const smoothRef = useRef(liveLevel);
-  const [smoothLevel, setSmoothLevel] = useState(liveLevel);
+  const smoothRef = useRef(0);
+  const [smoothLevel, setSmoothLevel] = useState(0);
+
+  // Пока замер не начался — индикатор в нуле
+  useEffect(() => {
+    if (!startedAt) {
+      smoothRef.current = 0;
+      setSmoothLevel(0);
+    }
+  }, [startedAt]);
 
   useEffect(() => {
     let raf;
     const tick = () => {
-      smoothRef.current = smoothRef.current * 0.85 + liveLevel * 0.15;
+      const target = startedAt ? liveLevel : 0;
+      smoothRef.current = smoothRef.current * 0.85 + target * 0.15;
       setSmoothLevel(Math.round(smoothRef.current * 10) / 10);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [liveLevel]);
+  }, [liveLevel, startedAt]);
 
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), 100);
@@ -1367,7 +1391,9 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
   const R = 48;
   const C = 2 * Math.PI * R;
 
-  const clampedLevel = Math.max(0, Math.min(100, smoothLevel));
+  const clampedLevel = startedAt
+    ? Math.max(0, Math.min(100, smoothLevel))
+    : 0;
 
   return (
     <motion.div
@@ -1490,7 +1516,6 @@ function CalibMeasuringScreen({ durationSec, liveLevel, startedAt }) {
         </div>
       </div>
 
-      {/* Полоса уровня калибровки: тот же визуал, что в финале */}
       <div
         style={{
           width: '80vw',
