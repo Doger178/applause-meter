@@ -22,6 +22,8 @@ function createFakeAudioMeter(sensitivity = 1) {
 }
 // === КОНЕЦ ВРЕМЕННОЙ ЭМУЛЯЦИИ ===
 
+const formatDb = (value) => `${Math.round(value || 0)} дБ`;
+
 export default function ControlPanel({ showProjectorButton = false }) {
   const { state, loaded, connected, updateState, initSession } = useGameState();
 
@@ -147,7 +149,9 @@ export default function ControlPanel({ showProjectorButton = false }) {
         if (elapsed >= state.durationSec * 1000) stopMeasurement();
       }, 100);
     } catch (err) {
-      alert('Не удалось получить доступ к микрофону.\nУбедитесь, что сайт открыт по HTTPS и разрешение на микрофон дано.');
+      alert(
+        'Не удалось получить доступ к микрофону.\nУбедитесь, что сайт открыт по HTTPS и разрешение на микрофон дано.'
+      );
       console.error(err);
     }
   }
@@ -202,7 +206,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
       });
       setLiveLevel(0);
       setPeakLevel(0);
-      alert(`Тест микрофона завершён. Пик: ${peak}%`);
+      alert(`Тест микрофона завершён. Пик: ${formatDb(peak)}`);
     } catch (err) {
       alert('Не удалось получить доступ к микрофону.');
     }
@@ -330,15 +334,19 @@ export default function ControlPanel({ showProjectorButton = false }) {
               <div
                 style={{
                   height: '100%',
-                  width: `${liveLevel}%`,
+                  width: `${Math.max(0, Math.min(100, liveLevel))}%`,
                   background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
                   transition: 'width 0.15s ease-out',
                 }}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#94a3b8' }}>
-              <span>Уровень: <b style={{ color: '#fbbf24' }}>{liveLevel}%</b></span>
-              <span>Пик: <b style={{ color: '#a5b4fc' }}>{peakLevel}%</b></span>
+              <span>
+                Уровень: <b style={{ color: '#fbbf24' }}>{formatDb(liveLevel)}</b>
+              </span>
+              <span>
+                Пик: <b style={{ color: '#a5b4fc' }}>{formatDb(peakLevel)}</b>
+              </span>
             </div>
 
             <button onClick={stopMeasurement} style={stopBtn}>
@@ -421,9 +429,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
                         style={{
                           fontWeight: 'bold',
                           color: isVoted ? '#22c55e' : '#a5b4fc',
+                          whiteSpace: 'nowrap',
                         }}
                       >
-                        {isVoted ? `${p.score}%` : '—'}
+                        {isVoted ? formatDb(p.score) : '—'}
                       </span>
                     </button>
                     <button
@@ -484,9 +493,25 @@ export default function ControlPanel({ showProjectorButton = false }) {
                   <span style={{ width: '1.5rem', color: '#64748b' }}>#{idx + 1}</span>
                   <span style={{ width: '7rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
                   <div style={{ flex: 1, height: '8px', background: '#1e293b', borderRadius: '999px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${p.score}%`, background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)' }} />
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${Math.max(0, Math.min(100, p.score || 0))}%`,
+                        background: 'linear-gradient(90deg, #16a34a, #facc15, #ef4444)',
+                      }}
+                    />
                   </div>
-                  <span style={{ width: '3rem', textAlign: 'right', color: '#a5b4fc', fontWeight: 'bold' }}>{p.score}%</span>
+                  <span
+                    style={{
+                      width: '4.2rem',
+                      textAlign: 'right',
+                      color: '#a5b4fc',
+                      fontWeight: 'bold',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatDb(p.score)}
+                  </span>
                 </div>
               </Fragment>
             ))}
