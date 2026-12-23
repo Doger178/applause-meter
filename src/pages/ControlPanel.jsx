@@ -30,9 +30,11 @@ const PEAK_WEIGHT = 0.5;
 const AVG_WEIGHT = 0.5;
 
 // Калибровка
-const CALIB_DURATION = 7;      // сек
-const CALIB_TARGET = 85;       // дБ на максимуме зала
-const CALIB_MIN_RAW = 10;      // ниже — считаем, что зал не шумел
+const CALIB_DURATION = 7;   // сек
+const CALIB_TARGET = 85;    // желаемый уровень на максимуме зала
+const CALIB_MIN_RAW = 2;    // ниже — считаем, что зал не шумел
+const SENS_MIN = 0.1;
+const SENS_MAX = 50;
 
 const formatDb = (value) => `${Math.round(value || 0)} дБ`;
 
@@ -49,7 +51,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
   const [roomReady, setRoomReady] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
-  // локальные состояния калибровки
   const [calibCount, setCalibCount] = useState(0);
   const [calibTimeLeft, setCalibTimeLeft] = useState(0);
   const [calibLive, setCalibLive] = useState(0);
@@ -331,7 +332,6 @@ export default function ControlPanel({ showProjectorButton = false }) {
       const remaining = Math.max(0, CALIB_DURATION - Math.floor(elapsed / 1000));
       setCalibTimeLeft(remaining);
 
-      // синхронизация с проектором
       updateState({ liveLevel: display });
 
       if (elapsed >= CALIB_DURATION * 1000) {
@@ -356,7 +356,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
     let newSens = sensitivity;
     if (ok) {
       newSens = CALIB_TARGET / rawPeak;
-      newSens = Math.max(0.2, Math.min(5, newSens));
+      newSens = Math.max(SENS_MIN, Math.min(SENS_MAX, newSens));
       newSens = Math.round(newSens * 10) / 10;
     }
 
@@ -467,7 +467,7 @@ export default function ControlPanel({ showProjectorButton = false }) {
       activeParticipantId: null,
       durationSec: state.durationSec || 10,
       liveLevel: 0,
-      sensitivity: state.sensitivity ?? 1,
+      sensitivity: 1,
       calibDurationSec: CALIB_DURATION,
     });
   }
@@ -855,10 +855,10 @@ export default function ControlPanel({ showProjectorButton = false }) {
         </div>
         <input
           type="range"
-          min="0.2"
-          max="5"
+          min={SENS_MIN}
+          max={SENS_MAX}
           step="0.1"
-          value={sensitivity}
+          value={Math.max(SENS_MIN, Math.min(SENS_MAX, sensitivity))}
           disabled={busy}
           onChange={(e) => updateState({ sensitivity: parseFloat(e.target.value) })}
           style={{ width: '100%' }}
